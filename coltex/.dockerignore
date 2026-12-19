@@ -1,0 +1,8 @@
+**/node_modules
+**/dist
+**/.turbo
+data
+.git
+.env
+apps/web/vendor
+apps/server/vendor
