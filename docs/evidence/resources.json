@@ -1,0 +1,36 @@
+{
+  "compiler": {
+    "samples": 196,
+    "seconds": 50.14,
+    "cpuSeconds": 26.026,
+    "peakCurrentBytes": 1081339904,
+    "peakAnonymousBytes": 283840512,
+    "peakPids": 17,
+    "maxCoresPerInterval": 1.08
+  },
+  "server": {
+    "samples": 196,
+    "seconds": 50.09,
+    "cpuSeconds": 2.157,
+    "peakCurrentBytes": 290562048,
+    "peakAnonymousBytes": 161861632,
+    "peakPids": 14,
+    "maxCoresPerInterval": 0.515
+  },
+  "postgres": {
+    "samples": 196,
+    "seconds": 50.0,
+    "cpuSeconds": 1.518,
+    "peakCurrentBytes": 68026368,
+    "peakAnonymousBytes": 25436160,
+    "peakPids": 21
+  },
+  "valkey": {
+    "samples": 196,
+    "seconds": 50.0,
+    "cpuSeconds": 1.211,
+    "peakCurrentBytes": 15314944,
+    "peakAnonymousBytes": 9736192,
+    "peakPids": 12
+  }
+}

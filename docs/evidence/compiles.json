@@ -1,0 +1,540 @@
+{
+  "builds": {
+    "archive": {
+      "id": "oroAFTCV4UMC",
+      "warnings": [],
+      "root": "main.tex",
+      "identical": 2
+    },
+    "compiles": [
+      {
+        "name": "pdftex",
+        "status": "success",
+        "workerMs": 1097,
+        "wallMs": 1112,
+        "bytes": 69608,
+        "pages": 1,
+        "unknownRefs": false,
+        "engine": "This is pdfTeX, Version 3.141592653-2.6-1.40.29",
+        "unresolved": false,
+        "bibliography": "BibTeX"
+      },
+      {
+        "name": "warm",
+        "status": "success",
+        "workerMs": 71,
+        "wallMs": 85,
+        "bytes": 69608,
+        "pages": 1,
+        "unknownRefs": false,
+        "engine": "This is pdfTeX, Version 3.141592653-2.6-1.40.29",
+        "unresolved": false,
+        "bibliography": "BibTeX"
+      },
+      {
+        "name": "reimport",
+        "status": "success",
+        "workerMs": 1087,
+        "wallMs": 1106,
+        "bytes": 69608,
+        "pages": 1,
+        "unknownRefs": false,
+        "engine": "This is pdfTeX, Version 3.141592653-2.6-1.40.29",
+        "unresolved": false,
+        "bibliography": "BibTeX"
+      },
+      {
+        "name": "xetex",
+        "status": "success",
+        "workerMs": 2107,
+        "wallMs": 2130,
+        "bytes": 28932,
+        "pages": 1,
+        "unknownRefs": false,
+        "engine": "This is XeTeX, Version 3.141592653-2.6-0.999998",
+        "unresolved": false,
+        "bibliography": "BibTeX"
+      },
+      {
+        "name": "luatex",
+        "status": "failure",
+        "workerMs": 13412,
+        "wallMs": 13429,
+        "bytes": 35492,
+        "pages": 1,
+        "unknownRefs": false,
+        "engine": "This is LuaHBTeX, Version 1.24.0",
+        "unresolved": true
+      }
+    ],
+    "pdftex": {
+      "id": "aOZChSOjWSVk",
+      "warnings": [],
+      "root": "main.tex",
+      "identical": 4
+    },
+    "sync": {
+      "file": "parts/methods.tex",
+      "line": 8,
+      "column": 0
+    },
+    "xetex": {
+      "id": "ghusuNSiN01l",
+      "warnings": [],
+      "root": "main.tex",
+      "identical": 4
+    },
+    "luatex": {
+      "id": "eOAphZbhzjPM",
+      "warnings": [],
+      "root": "main.tex",
+      "identical": 4
+    }
+  },
+  "templates": {
+    "archive": {
+      "id": "VenqaWAKNPGW",
+      "warnings": [],
+      "root": "main.tex",
+      "identical": 2
+    },
+    "compiles": [
+      {
+        "name": "ieee-conference",
+        "status": "success",
+        "workerMs": 1188,
+        "wallMs": 1208,
+        "bytes": 134546,
+        "pages": 1,
+        "unknownRefs": false,
+        "engine": "This is pdfTeX, Version 3.141592653-2.6-1.40.29",
+        "unresolved": false,
+        "bibliography": "BibTeX"
+      },
+      {
+        "name": "ieee-journal",
+        "status": "success",
+        "workerMs": 1148,
+        "wallMs": 1167,
+        "bytes": 134725,
+        "pages": 1,
+        "unknownRefs": false,
+        "engine": "This is pdfTeX, Version 3.141592653-2.6-1.40.29",
+        "unresolved": false,
+        "bibliography": "BibTeX"
+      },
+      {
+        "name": "acm-sigconf",
+        "status": "success",
+        "workerMs": 1918,
+        "wallMs": 1930,
+        "bytes": 379014,
+        "pages": 1,
+        "unknownRefs": false,
+        "engine": "This is pdfTeX, Version 3.141592653-2.6-1.40.29",
+        "unresolved": false,
+        "bibliography": "BibTeX"
+      },
+      {
+        "name": "acm-journal",
+        "status": "success",
+        "workerMs": 2006,
+        "wallMs": 2016,
+        "bytes": 411272,
+        "pages": 2,
+        "unknownRefs": false,
+        "engine": "This is pdfTeX, Version 3.141592653-2.6-1.40.29",
+        "unresolved": false,
+        "bibliography": "BibTeX"
+      },
+      {
+        "name": "elsevier",
+        "status": "success",
+        "workerMs": 1123,
+        "wallMs": 1134,
+        "bytes": 267493,
+        "pages": 3,
+        "unknownRefs": false,
+        "engine": "This is pdfTeX, Version 3.141592653-2.6-1.40.29",
+        "unresolved": false,
+        "bibliography": "BibTeX"
+      },
+      {
+        "name": "elsevier-cas-dc",
+        "status": "success",
+        "workerMs": 1651,
+        "wallMs": 1662,
+        "bytes": 220686,
+        "pages": 3,
+        "unknownRefs": false,
+        "engine": "This is pdfTeX, Version 3.141592653-2.6-1.40.29",
+        "unresolved": false,
+        "bibliography": "BibTeX"
+      }
+    ]
+  },
+  "stock": [
+    {
+      "id": "sydI0kyj3EPx",
+      "name": "stock-pdflatex-bibtex",
+      "status": "success",
+      "workerMs": 834,
+      "wallMs": 845,
+      "bytes": 37028,
+      "pages": 1,
+      "unknownRefs": false,
+      "engine": "This is pdfTeX, Version 3.141592653-2.6-1.40.29",
+      "unresolved": false,
+      "bibliography": "BibTeX",
+      "complete": true
+    },
+    {
+      "id": "rCPgDMxrAgxf",
+      "name": "stock-pdflatex-biber",
+      "status": "failure",
+      "workerMs": 1109,
+      "wallMs": 1118,
+      "bytes": 23261,
+      "pages": 1,
+      "unknownRefs": false,
+      "engine": "This is pdfTeX, Version 3.141592653-2.6-1.40.29",
+      "unresolved": true,
+      "complete": false
+    },
+    {
+      "id": "dL717Qe7YFvH",
+      "name": "stock-lualatex-bibtex",
+      "status": "success",
+      "workerMs": 7772,
+      "wallMs": 7784,
+      "bytes": 10316,
+      "pages": 1,
+      "unknownRefs": false,
+      "engine": "This is LuaHBTeX, Version 1.24.0",
+      "unresolved": false,
+      "bibliography": "BibTeX",
+      "complete": true
+    },
+    {
+      "id": "yaYrCCXv1LER",
+      "name": "stock-lualatex-biber",
+      "status": "failure",
+      "workerMs": 8100,
+      "wallMs": 8111,
+      "bytes": 5477,
+      "pages": 1,
+      "unknownRefs": false,
+      "engine": "This is LuaHBTeX, Version 1.24.0",
+      "unresolved": true,
+      "complete": false
+    }
+  ],
+  "private": [
+    {
+      "id": "uKtRIv4x9qa8",
+      "name": "private-pdflatex-bibtex",
+      "status": "success",
+      "workerMs": 1087,
+      "wallMs": 1108,
+      "bytes": 37028,
+      "pages": 1,
+      "unknownRefs": false,
+      "engine": "This is pdfTeX, Version 3.141592653-2.6-1.40.29",
+      "unresolved": false,
+      "bibliography": "BibTeX",
+      "complete": true
+    },
+    {
+      "id": "099ajBMQFVFN",
+      "name": "private-pdflatex-biber",
+      "status": "success",
+      "workerMs": 3555,
+      "wallMs": 3567,
+      "bytes": 37025,
+      "pages": 1,
+      "unknownRefs": false,
+      "engine": "This is pdfTeX, Version 3.141592653-2.6-1.40.29",
+      "unresolved": false,
+      "bibliography": "Biber",
+      "complete": true
+    },
+    {
+      "id": "099ajBMQFVFN",
+      "name": "private-pdflatex-biber-update",
+      "status": "success",
+      "workerMs": 1553,
+      "wallMs": 1566,
+      "bytes": 36467,
+      "pages": 1,
+      "unknownRefs": false,
+      "engine": "This is pdfTeX, Version 3.141592653-2.6-1.40.29",
+      "unresolved": false,
+      "bibliography": "Biber",
+      "updated": true
+    },
+    {
+      "id": "31tARU92MeCR",
+      "name": "private-lualatex-bibtex",
+      "status": "success",
+      "workerMs": 8345,
+      "wallMs": 8358,
+      "bytes": 10316,
+      "pages": 1,
+      "unknownRefs": false,
+      "engine": "This is LuaHBTeX, Version 1.24.0",
+      "unresolved": false,
+      "bibliography": "BibTeX",
+      "complete": true
+    },
+    {
+      "id": "oSxBDpyVa27t",
+      "name": "private-lualatex-biber",
+      "status": "success",
+      "workerMs": 11604,
+      "wallMs": 11617,
+      "bytes": 10313,
+      "pages": 1,
+      "unknownRefs": false,
+      "engine": "This is LuaHBTeX, Version 1.24.0",
+      "unresolved": false,
+      "bibliography": "Biber",
+      "complete": true
+    },
+    {
+      "id": "oSxBDpyVa27t",
+      "name": "private-lualatex-biber-update",
+      "status": "success",
+      "workerMs": 2096,
+      "wallMs": 2453,
+      "bytes": 9895,
+      "pages": 1,
+      "unknownRefs": false,
+      "engine": "This is LuaHBTeX, Version 1.24.0",
+      "unresolved": false,
+      "bibliography": "Biber",
+      "updated": true
+    }
+  ],
+  "matrix-private": {
+    "archive": {
+      "id": "EURn2wGHfpss",
+      "warnings": [],
+      "root": "main.tex",
+      "identical": 2
+    },
+    "compiles": [
+      {
+        "name": "pdftex",
+        "start": 1797703159136,
+        "status": "success",
+        "workerMs": 928,
+        "wallMs": 940,
+        "bytes": 69608,
+        "pages": 1,
+        "unknownRefs": false,
+        "engine": "This is pdfTeX, Version 3.141592653-2.6-1.40.29",
+        "unresolved": false,
+        "bibliography": "BibTeX"
+      },
+      {
+        "name": "warm",
+        "start": 1797703160150,
+        "status": "success",
+        "workerMs": 60,
+        "wallMs": 68,
+        "bytes": 69608,
+        "pages": 1,
+        "unknownRefs": false,
+        "engine": "This is pdfTeX, Version 3.141592653-2.6-1.40.29",
+        "unresolved": false,
+        "bibliography": "BibTeX"
+      },
+      {
+        "name": "reimport",
+        "start": 1797703160410,
+        "status": "success",
+        "workerMs": 926,
+        "wallMs": 936,
+        "bytes": 69608,
+        "pages": 1,
+        "unknownRefs": false,
+        "engine": "This is pdfTeX, Version 3.141592653-2.6-1.40.29",
+        "unresolved": false,
+        "bibliography": "BibTeX"
+      },
+      {
+        "name": "xetex",
+        "start": 1797703161491,
+        "status": "success",
+        "workerMs": 1842,
+        "wallMs": 1860,
+        "bytes": 28932,
+        "pages": 1,
+        "unknownRefs": false,
+        "engine": "This is XeTeX, Version 3.141592653-2.6-0.999998",
+        "unresolved": false,
+        "bibliography": "BibTeX"
+      },
+      {
+        "name": "luatex",
+        "start": 1797703163499,
+        "status": "success",
+        "workerMs": 11647,
+        "wallMs": 11659,
+        "bytes": 39958,
+        "pages": 1,
+        "unknownRefs": false,
+        "engine": "This is LuaHBTeX, Version 1.24.0",
+        "unresolved": false,
+        "bibliography": "Biber"
+      },
+      {
+        "name": "ieee-conference",
+        "start": 1797703175238,
+        "status": "success",
+        "workerMs": 1014,
+        "wallMs": 1027,
+        "bytes": 134546,
+        "pages": 1,
+        "unknownRefs": false,
+        "engine": "This is pdfTeX, Version 3.141592653-2.6-1.40.29",
+        "unresolved": false,
+        "bibliography": "BibTeX"
+      },
+      {
+        "name": "ieee-journal",
+        "start": 1797703176338,
+        "status": "success",
+        "workerMs": 972,
+        "wallMs": 984,
+        "bytes": 134725,
+        "pages": 1,
+        "unknownRefs": false,
+        "engine": "This is pdfTeX, Version 3.141592653-2.6-1.40.29",
+        "unresolved": false,
+        "bibliography": "BibTeX"
+      },
+      {
+        "name": "acm-sigconf",
+        "start": 1797703177393,
+        "status": "success",
+        "workerMs": 1766,
+        "wallMs": 1777,
+        "bytes": 379014,
+        "pages": 1,
+        "unknownRefs": false,
+        "engine": "This is pdfTeX, Version 3.141592653-2.6-1.40.29",
+        "unresolved": false,
+        "bibliography": "BibTeX"
+      },
+      {
+        "name": "acm-journal",
+        "start": 1797703179245,
+        "status": "success",
+        "workerMs": 1836,
+        "wallMs": 1848,
+        "bytes": 411272,
+        "pages": 2,
+        "unknownRefs": false,
+        "engine": "This is pdfTeX, Version 3.141592653-2.6-1.40.29",
+        "unresolved": false,
+        "bibliography": "BibTeX"
+      },
+      {
+        "name": "elsevier",
+        "start": 1797703181180,
+        "status": "success",
+        "workerMs": 1126,
+        "wallMs": 1136,
+        "bytes": 267493,
+        "pages": 3,
+        "unknownRefs": false,
+        "engine": "This is pdfTeX, Version 3.141592653-2.6-1.40.29",
+        "unresolved": false,
+        "bibliography": "BibTeX"
+      },
+      {
+        "name": "elsevier-cas-dc",
+        "start": 1797703182395,
+        "status": "success",
+        "workerMs": 1505,
+        "wallMs": 1515,
+        "bytes": 220686,
+        "pages": 3,
+        "unknownRefs": false,
+        "engine": "This is pdfTeX, Version 3.141592653-2.6-1.40.29",
+        "unresolved": false,
+        "bibliography": "BibTeX"
+      },
+      {
+        "name": "cas-longer-abstract",
+        "start": 1797703183964,
+        "status": "success",
+        "workerMs": 1406,
+        "wallMs": 1414,
+        "bytes": 228305,
+        "pages": 3,
+        "unknownRefs": false,
+        "engine": "This is pdfTeX, Version 3.141592653-2.6-1.40.29",
+        "unresolved": false,
+        "bibliography": "BibTeX"
+      }
+    ],
+    "pdftex": {
+      "id": "BxsK2iL2d6YD",
+      "warnings": [],
+      "root": "main.tex",
+      "identical": 4
+    },
+    "sync": {
+      "file": "parts/methods.tex",
+      "line": 8,
+      "column": 0
+    },
+    "center": {
+      "file": "parts/methods.tex",
+      "line": 1,
+      "column": 0
+    },
+    "xetex": {
+      "id": "jVpDzU18DFmu",
+      "warnings": [],
+      "root": "main.tex",
+      "identical": 4
+    },
+    "luatex": {
+      "id": "k3wFyus07Wxf",
+      "warnings": [],
+      "root": "main.tex",
+      "identical": 4
+    }
+  },
+  "limits": [
+    {
+      "name": "limited",
+      "status": "timeout",
+      "workerMs": 1012,
+      "wallMs": 1024,
+      "engine": "",
+      "unresolved": false
+    },
+    {
+      "name": "next",
+      "status": "success",
+      "workerMs": 379,
+      "wallMs": 389,
+      "bytes": 54039,
+      "pages": 1,
+      "unknownRefs": false,
+      "engine": "This is pdfTeX, Version 3.141592653-2.6-1.40.29",
+      "unresolved": false
+    }
+  ],
+  "gallery": {
+    "sha": "ba536e28a947c6e7b340cb366c5745a589b260a11f6098c1621fb4317196450d",
+    "root": "bare.tex",
+    "warnings": [],
+    "byteIdentical": true,
+    "compiled": true
+  }
+}

@@ -1,0 +1,6 @@
+# Diagnostic overlay. Hide the shared PAR cache without granting write access.
+# The existing worker then unpacks Biber under each private /work/<project>/.par.
+services:
+  compiler:
+    tmpfs:
+      - /opt/biber-par:ro,nosuid,nodev,noexec,size=1m

@@ -1,0 +1,51 @@
+# Overlay for the pinned ColTex v0.0.6 Compose file. Never attach production data.
+services:
+  loopback:
+    image: ${COLTEX_IMAGES}/coltex-server:${COLTEX_IMAGE_TAG}
+    restart: "no"
+    networks: [entry, default]
+    read_only: true
+    cap_drop: [ALL]
+    mem_limit: 128m
+    ports:
+      - "127.0.0.1:23690:3690"
+    command:
+      - node
+      - -e
+      - |
+        const net = require('node:net')
+        net.createServer(client => {
+          const upstream = net.connect(3690, 'server')
+          client.on('error', () => upstream.destroy())
+          upstream.on('error', () => client.destroy())
+          client.pipe(upstream).pipe(client)
+        }).listen(3690, '0.0.0.0')
+  valkey:
+    restart: "no"
+  postgres:
+    restart: "no"
+  server:
+    ports: !reset []
+    logging: { driver: none }
+    restart: "no"
+    cpus: 2
+    mem_limit: 1600m
+    volumes: !override
+      - state:/data
+      - papers:/data/projects
+      - proofs:/data/outputs
+  compiler:
+    restart: "no"
+    cpus: 2
+    volumes: !override
+      - papers:/data/projects:ro
+      - proofs:/data/outputs
+      - compile-cache:/work
+networks:
+  entry: {}
+  default:
+    internal: true
+volumes:
+  state:
+  papers:
+  proofs:

@@ -1,0 +1,43 @@
+ColTex evaluation on 2026-12-20 (UTC+8)
+Recorded values from Git, Docker and the worker. No session material or service environment dump.
+
+Release v0.0.6   annotated tag ddc17bb63eaf312634c856fe81599fc023266b6f
+HEAD, main and peeled tag     15c85de82da08d469a812383c477a7d08400d23c
+Upstream Git tree (sha1)      adc878995b4d1baeca143686e36edd1ffb491cb8
+Workspace origin/main (sha256) d93cc4ea4b899cbae576b96daa316d6e0c8b3d5a2d9e88e0e36fb321199bfd43
+published_at 2026-10-27T11:40:26Z    draft=false   prerelease=false
+Upstream file SHA-256
+0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0  LICENSE
+331572d8c063e63f87a46b08b22534b66d18464799f9cb4c49e734176d7829f6  NOTICE
+1f2f131c54fb0b45646a638b040abed2173db8b5abf5b27e62d30b779accba3e  pnpm-lock.yaml
+
+Public fixture SHA-256
+a2809826671d27b96dd4f789b0ac39dab1db3539ed64767533e5e6986c129ac1  overleaf/test_project.zip
+ba536e28a947c6e7b340cb366c5745a589b260a11f6098c1621fb4317196450d  bare.tex (unescaped Overleaf View Source)
+
+Upstream compiler base TEXLIVE_STANDARD
+texlive/texlive:latest@sha256:540d736c78e2803cdd7b6a196bd21339c30185948db55e04e75a415959102ca8
+Local Docker image ID, bytes, image (not registry digests for replication)
+sha256:7025f956f8dc5cf4a1ec4f0484e655c1432df63feeea7e12b4455707d2823afa 1730307670 lw15c85/coltex-server:fromsource
+sha256:4d621fe9169256bfd72f10351b1e27d6414b0f2e87558f5d25190da81bb0eab0 9743331305 lw15c85/coltex-compiler:fromsource-standard
+sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5 448357576 postgres:18-alpine
+sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a 74978179 valkey/valkey:9-alpine
+
+Worker limits (cgroup v2)
+memory.max 3221225472
+pids.max 512
+cpu.max 200000 100000
+COMPILE_CONCURRENCY 1
+COMPILE_TIMEOUT 90, temporarily 1, restored to 90
+ReadonlyRootfs=true, no-new-privileges:true, CapDrop=[ALL]
+CapAdd=[CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER CAP_KILL CAP_SETGID CAP_SETUID]
+/work:rw /data/outputs:rw /data/projects:ro
+backend internal=true, default internal=true
+Biber stock, project UID 181406120, same childEnv + parTmp + runProcess
+exit 30   .../inc.lock: Read-only file system at /loader/.../PAR.pm line 693.
+Biber overlay mount at /opt/biber-par: tmpfs (ro,nosuid,nodev,noexec,relatime,size=1024k,mode=555)
+
+Project access via runProcess, CapEff=0 NoNewPrivs=1 RLIMIT_NPROC=256
+UID/GID    own source in work    other source in work    other source in projects    own output dir    other output dir
+424220818  yes                   no                      no                          yes               no
+703764013  yes                   no                      no                          yes               no

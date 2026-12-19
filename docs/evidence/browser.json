@@ -1,0 +1,361 @@
+{
+  "review": {
+    "id": "YmRa1MWrRZSj",
+    "access": {
+      "owner": 200,
+      "editor": 200,
+      "reviewer": 403,
+      "viewer": 403,
+      "reviewerWrite": 403,
+      "editorWrite": 204,
+      "editorShare": 403,
+      "reviewerTracking": 403,
+      "outsider": {
+        "project": 404,
+        "/files/main.tex": 404,
+        "/download.zip": 404,
+        "/review": 404,
+        "/history": 404
+      },
+      "reviewerAccept": 403,
+      "outsiderPdf": 404
+    },
+    "visualPreserved": true,
+    "discussion": [
+      {
+        "quote": "baseline",
+        "names": [
+          "Lab reviewer",
+          "Lab owner"
+        ],
+        "resolved": "Lab owner"
+      }
+    ],
+    "changes": [
+      {
+        "name": "Lab reviewer",
+        "type": "delete",
+        "text": "stable"
+      },
+      {
+        "name": "Lab reviewer",
+        "type": "insert",
+        "text": "reliable"
+      }
+    ],
+    "pendingInSource": true,
+    "pendingInZip": true,
+    "pendingInPdf": true,
+    "pendingInHistory": true,
+    "history": "716c7daa952325c31af4e3a064d58b12063463db",
+    "pendingInBrowserPdf": true,
+    "Withdraw": true,
+    "Reject": true,
+    "Accept": true,
+    "finalExact": true,
+    "discussionAfter": "baseline",
+    "finalVersion": "0752e3fed5b07569165e8243461f71ad9dc72823",
+    "comparison": [
+      "main.tex"
+    ]
+  },
+  "anchors": {
+    "initial": {
+      "line": 6,
+      "quote": "baseline",
+      "messages": 1
+    },
+    "shifted": {
+      "line": 7,
+      "quote": "baseline",
+      "messages": 1
+    },
+    "replaced": {
+      "line": 7,
+      "quote": "",
+      "messages": 1
+    },
+    "customMacro": {
+      "pendingCount": 2,
+      "callChanged": true,
+      "originalDefinitionRemains": true
+    },
+    "pendingBuild": {
+      "status": "failure",
+      "errors": [
+        "Undefined control sequence."
+      ]
+    },
+    "withdrawExact": true,
+    "restoredBuild": "success"
+  },
+  "conflict": {
+    "id": "in79H5LILoeu",
+    "expected": "statistically and practically significant",
+    "afterEditor": [
+      {
+        "type": "delete",
+        "text": "stable",
+        "name": "Lab reviewer"
+      },
+      {
+        "type": "insert",
+        "text": "statistically and practically significant",
+        "name": "Lab reviewer"
+      }
+    ],
+    "beforeWithdraw": "Our baseline shows a statistically and practically significant response.",
+    "withdrawControls": 1,
+    "afterWithdraw": "Our baseline shows a stable response.",
+    "remaining": [],
+    "editorTextRetained": false,
+    "restoredText": "Our baseline shows a statistically significant response.",
+    "restoredChanges": [],
+    "versionHadTrackedText": true,
+    "originalRestored": true
+  },
+  "sync": {
+    "id": "QwfCom7EWSKX",
+    "viewerContentEditable": "true",
+    "realtime": true,
+    "confirmedDivergence": true,
+    "reconnectMs": 377,
+    "connections": 2,
+    "debouncedDiskExact": true,
+    "savedPending": true
+  },
+  "reopened": {
+    "syncProject": "QwfCom7EWSKX",
+    "reviewProject": "YmRa1MWrRZSj",
+    "preserved": [
+      {
+        "name": "Lab reviewer",
+        "text": "durable",
+        "type": "delete"
+      },
+      {
+        "name": "Lab reviewer",
+        "text": "sustained",
+        "type": "insert"
+      }
+    ],
+    "commentAndResolution": true,
+    "versionExact": true,
+    "allFourReopened": true,
+    "rejectedToExactBaseline": true,
+    "demotedWrite": 403,
+    "removedRead": 404,
+    "demotedDomEditable": "true"
+  },
+  "layout": {
+    "id": "WY78u9quHhIG",
+    "first": [
+      "Code",
+      "Editor & PDF"
+    ],
+    "split": {
+      "editor": 642,
+      "pdf": 642,
+      "top": 0,
+      "page": "1",
+      "overflow": 0
+    },
+    "forward": {
+      "line": "6",
+      "boxes": 1
+    },
+    "reverse": {
+      "file": "main.tex",
+      "line": 6,
+      "column": 0
+    },
+    "resized": {
+      "editor": 545,
+      "pdf": 739,
+      "top": 0,
+      "page": "1",
+      "overflow": 0
+    },
+    "pdfOnly": {
+      "editor": 0,
+      "pdf": 1284,
+      "top": 0,
+      "page": "1",
+      "overflow": 0
+    },
+    "before": {
+      "editor": 0,
+      "pdf": 1284,
+      "top": 3621,
+      "page": "3",
+      "overflow": 0
+    },
+    "editorOnly": {
+      "editor": 1284,
+      "pdf": 0,
+      "top": 3621,
+      "page": "3",
+      "overflow": 0
+    },
+    "backToSplit": {
+      "editor": 545,
+      "pdf": 739,
+      "top": 2048,
+      "page": "3",
+      "overflow": 0
+    },
+    "backToPDF": {
+      "editor": 0,
+      "pdf": 1284,
+      "top": 3621,
+      "page": "3",
+      "overflow": 0
+    },
+    "reloaded": [
+      "Visual",
+      "Editor only"
+    ],
+    "narrow": {
+      "choices": [
+        "Code",
+        "Visual",
+        "Editor only",
+        "PDF only"
+      ],
+      "widths": {
+        "editor": 0,
+        "pdf": 316,
+        "top": 79,
+        "page": "2",
+        "overflow": 0
+      },
+      "afterClosingFiles": {
+        "editor": 0,
+        "pdf": 316,
+        "top": 79,
+        "page": "2",
+        "overflow": 0
+      },
+      "selectedAfterResize": [
+        "Visual",
+        "Editor only"
+      ],
+      "open": {
+        "editor": 316,
+        "pdf": 0,
+        "top": 0,
+        "overflow": 0
+      },
+      "pdf": {
+        "selected": [
+          "Visual",
+          "PDF only"
+        ],
+        "editor": 0,
+        "pdf": 316,
+        "top": 79,
+        "page": "2",
+        "overflow": 0
+      },
+      "back": {
+        "selected": [
+          "Visual",
+          "Editor only"
+        ],
+        "editor": 316,
+        "pdf": 0,
+        "top": 79,
+        "page": "2",
+        "overflow": 0
+      }
+    },
+    "exact": true,
+    "viewer": {
+      "badge": true,
+      "localUnchanged": true,
+      "serverUnchanged": true
+    },
+    "reviewerFirst": [
+      "Code",
+      "Editor & PDF"
+    ],
+    "reviewerVisual": [
+      "Visual",
+      "Editor only"
+    ],
+    "exposedCommands": [
+      "\\measure",
+      "\\begin",
+      "\\bibitem",
+      "\\end"
+    ]
+  },
+  "language": {
+    "locale": "zh-TW",
+    "choices": [
+      "程式碼",
+      "視覺化",
+      "僅編輯器",
+      "編輯器和 PDF",
+      "僅 PDF"
+    ]
+  },
+  "previous": {
+    "conflict": {
+      "id": "uoj5UTPSu0DT",
+      "expected": "readily reproducible",
+      "afterEditor": [
+        {
+          "type": "delete",
+          "text": "stable",
+          "name": "Lab reviewer"
+        },
+        {
+          "type": "insert",
+          "text": "readily reproducible",
+          "name": "Lab reviewer"
+        }
+      ],
+      "beforeWithdraw": "Our baseline shows a readily reproducible response.",
+      "withdrawControls": 1,
+      "afterWithdraw": "Our baseline shows a stable response.",
+      "remaining": [],
+      "editorTextRetained": false,
+      "restoredText": "Our baseline shows a reproducible response.",
+      "restoredChanges": [],
+      "versionHadTrackedText": true,
+      "originalRestored": true
+    },
+    "sync": {
+      "id": "EFpVu64h7FOw",
+      "viewerContentEditable": "true",
+      "realtime": true,
+      "confirmedDivergence": true,
+      "reconnectMs": 733,
+      "connections": 2,
+      "debouncedDiskExact": true,
+      "savedPending": true
+    },
+    "reopened": {
+      "preserved": [
+        {
+          "name": "Lab reviewer",
+          "text": "durable",
+          "type": "delete"
+        },
+        {
+          "name": "Lab reviewer",
+          "text": "sustained",
+          "type": "insert"
+        }
+      ],
+      "commentAndResolution": true,
+      "versionExact": true,
+      "allFourReopened": true,
+      "rejectedToExactBaseline": true,
+      "demotedWrite": 403,
+      "demotedDomEditable": "true",
+      "removedRead": 404
+    }
+  }
+}

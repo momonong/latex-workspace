@@ -1,0 +1,53 @@
+ColTex v0.0.6, review
+✔ typing a word yields one insertion (3.780976ms)
+✔ typing before an own insertion extends it (0.414516ms)
+✔ backspacing merges into one deletion in reading order (0.703655ms)
+✔ forward delete merges after the existing deletion (0.314713ms)
+✔ deleting tracked insertions removes them without a deletion record (0.329035ms)
+✔ a deletion spanning an own deletion anchor keeps the text in order (0.254158ms)
+✔ replacing text records a deletion followed by an insertion (0.237507ms)
+✔ reject restores the original text; accept keeps the proposal (0.587458ms)
+✔ reject all handles many changes whose positions shift (1.318189ms)
+✔ ranges follow concurrent remote edits (1.811564ms)
+✔ comment anchors move with the text and do not grow when typing after them (0.232903ms)
+✔ neighbouring deletions by different people restore in order, whichever is rejected first (0.604629ms)
+✔ rejecting one of several stacked deletions puts only its text back (0.278309ms)
+✔ the base text ignores every suggestion and leaves the document alone (0.647074ms)
+✔ a multi-range edit (several cursors) is tracked per range (0.519882ms)
+✔ suggestion-only check: tracked edits pass, untracked ones and tampering fail (5.330018ms)
+✔ lineAt counts lines from 1 (0.079654ms)
+✔ typing back what you deleted restores it instead of adding an insertion (0.784869ms)
+✔ accepting and rejecting can be taken back (0.453215ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 105.696628
+
+ColTex v0.0.6, compiler
+✔ outputs stay in the build directory whatever latexmkrc says (540.914394ms)
+✔ projects without a latexmkrc build as before (188.690974ms)
+✔ parseView reads boxes (0.661386ms)
+✔ parseEdit returns project-relative paths (0.133399ms)
+✔ a query returns numbered matches with context (0.996454ms)
+✔ without a query, pages of lines with a pointer to the next page (0.185494ms)
+✔ a query without matches says so (0.125686ms)
+✔ tables pandoc would drop or break are rewritten (1.416554ms)
+✔ siunitx's columns become centred ones, other column types stay (0.285728ms)
+✔ commands whose arguments do not parse, and look-alikes, stay as they are (0.166364ms)
+✔ PDF pictures in \graphicspath's folders become PNGs, with or without an extension (288.627081ms)
+✔ a PDF that cannot be converted is named in the document, never embedded (116.601009ms)
+✔ tables reach Word as tables, with their captions (86.115395ms)
+✔ the reference list has a heading and stays where the bibliography was (209.574814ms)
+✔ citations link to their entries, and headings are black (81.639323ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2037.309362

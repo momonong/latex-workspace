@@ -1,0 +1,124 @@
+# 重現 ColTex v0.0.6 評估
+
+此目錄只含測試程式和兩個 Compose 覆寫檔。[觀測結果](../docs/coltex-evaluation.md)包含失敗案例。只用於新的本機實驗環境，請勿指向既有資料或正式服務。測試會建立帳號、專案及版本，調整測試成員權限並在合成專案還原檔案。
+
+## 準備
+
+從本 repo 根目錄使用 Bash。需 Docker Compose 支援 `!override` 和 `!reset`、Node、Playwright 1.62.1 與對應 Chromium、zip、unzip、Poppler、curl、OpenSSL、Python 3 標準庫。開發機沿用已有 Playwright，外部安裝時可將 `NODE_PATH` 指到其 `node_modules`。毋須安裝主機端 TeX Live。
+
+```bash
+set -eu
+root="$PWD"
+lab="$(mktemp -d)"
+export LW_LAB="$lab/results"
+export COMPOSE_PROJECT_NAME="lw-$(basename "$lab" | tr -cd '0-9a-z' | tail -c 9)"
+test -z "$(docker ps -a -q --filter "label=com.docker.compose.project=$COMPOSE_PROJECT_NAME")"
+test -z "$(docker volume ls -q --filter "label=com.docker.compose.project=$COMPOSE_PROJECT_NAME")"
+test -z "$(docker network ls -q --filter "label=com.docker.compose.project=$COMPOSE_PROJECT_NAME")"
+test -z "$(ss -Hltn 'sport = :23690')"
+(umask 022; git clone --single-branch --depth 1 --branch v0.0.6 https://github.com/coltexeditor/coltex.git "$lab/src")
+test "$(git -C "$lab/src" rev-parse HEAD)" = 15c85de82da08d469a812383c477a7d08400d23c
+umask 077
+printf 'POSTGRES_PASSWORD=%s\nVALKEY_PASSWORD=%s\n' "$(openssl rand -hex 24)" "$(openssl rand -hex 24)" > "$lab/lab.env"
+export COLTEX_IMAGES="$COMPOSE_PROJECT_NAME" COLTEX_IMAGE_TAG=fromsource COLTEX_EDITION=standard
+export COLTEX_UID=1000 COLTEX_GID=1000 COMPILE_CONCURRENCY=1 COMPILE_TIMEOUT=90 COMPILER_MEMORY=3g
+export COLTEX_BIND=127.0.0.1 COLTEX_PORT=23690 STORAGE=local
+unset POSTGRES_PASSWORD VALKEY_PASSWORD COLTEX_DOMAIN COLTEX_URL TRUSTED_ORIGINS TRUST_PROXY
+unset S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY S3_ENDPOINT S3_BUCKET S3_REGION S3_PREFIX S3_PATH_STYLE
+unset COLTEX_LANG COLTEX_HUB_MIRROR COMPOSE_PROFILES TS_HOSTNAME
+base_compose=(docker compose -p "$COMPOSE_PROJECT_NAME" --env-file "$lab/lab.env" -f "$lab/src/docker-compose.yml" -f "$root/evaluation/lab.yml")
+stock_lab() { "${base_compose[@]}" "$@"; }
+private_lab() { "${base_compose[@]}" -f "$root/evaluation/biber.yml" "$@"; }
+stock_lab config --images
+stock_lab pull postgres valkey
+stock_lab build server compiler
+stock_lab run --rm -T --no-deps --user 0:0 --entrypoint sh server -ec \
+  'chown 1000:1000 /data /data/projects /data/outputs; chmod 700 /data /data/projects; chmod 711 /data/outputs'
+stock_lab up -d --no-build --pull never server postgres valkey compiler loopback
+stock_lab ps
+curl --retry 15 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:23690/api/setup
+```
+
+應只有轉送器發布 `127.0.0.1:23690`，且 `needsSetup` 應為 true。兩個應用映像均使用公開原始碼。轉送器共用 server 映像，只做固定目標 TCP 轉送。資料面和 worker 使用 Docker internal 網路，覆寫檔不掛宿主機資料。不輸出展開環境的 Compose config，避免把隨機測試憑證寫入日誌。第一次啟動由 lab.cjs 建立五個測試身分。臨時瀏覽器登入狀態只放在 repo 外的 0700 目錄，重跑使用同一個 `LW_LAB`。
+
+## 公開樣本
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/overleaf/overleaf/e039ad26c5bf5422eb57b89fc7e57c75055e631d/services/web/test/acceptance/files/test_project.zip -o "$lab/overleaf.zip"
+curl -fsSL https://www.overleaf.com/latex/templates/ieee-bare-demo-template-for-conferences/ypypvwjmvtdf -o "$lab/bare.html"
+python3 - "$lab" <<'PY'
+from pathlib import Path
+import sys, html, re
+lab = Path(sys.argv[1])
+source = re.findall('<pre><code>(.*?)</code>', (lab/'bare.html').read_text(), re.S)[0]
+(lab/'bare.tex').write_text(html.unescape(source))
+PY
+sha256sum "$lab/overleaf.zip" "$lab/bare.tex"
+```
+
+比對[雜湊](../docs/evidence/environment.txt)。兩支匯入程式也會檢查固定雜湊。範本頁若更改，先重新審核樣本。下載內容只在隔離環境使用。
+
+## 測試順序
+
+先跑原版。下列 `engines` 和 `builds` 在原版遇到 Biber 缺失會記錄失敗並回傳 1。逐支閱讀錯誤和 JSON，不可將其他例外當成預期失敗。
+
+```bash
+node evaluation/import.cjs "$lab/bare.tex"
+stock_engines=0
+stock_builds=0
+node evaluation/engines.cjs stock || stock_engines=$?
+node evaluation/builds.cjs "$lab/overleaf.zip" || stock_builds=$?
+printf 'engines exit=%s, builds exit=%s\n' "$stock_engines" "$stock_builds"
+node - "$LW_LAB" <<'JS'
+const assert = require('node:assert/strict')
+const results = process.argv[2]
+const engines = require(results + '/stock.json')
+const builds = require(results + '/builds.json').compiles
+assert.equal(engines.length, 4)
+assert.equal(builds.length, 12)
+assert.deepEqual(engines.filter(x => !x.complete).map(x => x.name), ['stock-pdflatex-biber', 'stock-lualatex-biber'])
+assert.deepEqual(builds.filter(x => x.status !== 'success' || !x.pages || x.unknownRefs || x.unresolved).map(x => x.name), ['luatex'])
+JS
+```
+
+上面最後一段只用於核對這個版本的失敗組合。若輸出不同，先保留結果並檢查原因。原次取證時引擎和模板分兩輪跑，分別保存在 `compiles.json` 的 `builds` 與 `templates`。重跑腳本已合併這兩輪，並把加長摘要的對照納入兩種設定。另開命令時沿用上述變數與函式。切換到私有快取後確認 worker 已啟動，再跑對照組。
+
+```bash
+private_lab up -d --no-deps --no-build --pull never compiler
+private_lab logs --tail 5 compiler
+node evaluation/engines.cjs private
+node evaluation/builds.cjs "$lab/overleaf.zip" private
+node evaluation/anchors.cjs
+node evaluation/layout.cjs
+node evaluation/review.cjs
+node evaluation/sync.cjs
+private_lab stop -t 12
+private_lab up -d --force-recreate --no-build --pull never server postgres valkey compiler loopback
+curl --retry 15 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:23690/api/setup
+node evaluation/sync.cjs after
+```
+
+`review` 先留下已解決的討論與一筆作者版本，`sync` 在另一份稿留下未決修訂。`sync after` 重開四個頁面，比對內容、測拒絕和降權，再移除該專案的測試 Editor。這個步驟會改動測試狀態，重跑請先跑新的 `sync`。`anchors` 檢查一般引文移動和刪除、自訂命令被改及撤回後的編譯。`layout` 的窄螢幕落差與 `review` 的未決文字輸出會記在 JSON，程式完成不表示產品通過。
+
+重疊修改的反例另跑 `node evaluation/conflict.cjs`。核對 `conflict.json` 中 `beforeWithdraw`、`afterWithdraw`、`editorTextRetained`、`restoredText` 和 `restoredChanges`。本版測得跨作者內容消失且提案無法隨版本還原，故設退出碼 1。若選字斷言失敗或無完整結果，不能據以推論產品行為。測試以瀏覽器滑鼠及鍵盤選字，已排除刪除標記中的非原文字元。若字型或視窗不同，應先檢查實際選取內容。
+
+另測 1 秒時限，前後僅替換實驗 worker，無論結果均恢復 90 秒。
+
+```bash
+COMPILE_TIMEOUT=1 private_lab up -d --no-deps --no-build --pull never compiler
+private_lab exec -T compiler printenv COMPILE_TIMEOUT
+sleep 4
+rc=0
+node evaluation/limit.cjs || rc=$?
+private_lab up -d --no-deps --no-build --pull never compiler
+private_lab exec -T compiler printenv COMPILE_TIMEOUT
+test "$rc" = 0
+```
+
+## 取證與解讀
+
+- 每支測試程式在 `LW_LAB` 寫入結果。引擎測試依日誌、引用文字與文獻列表判斷。核對 `*.log`、`*.blg`、`*.txt`、`*.pdf` 及截圖，另用 `pdftoppm` 渲染頁面和 `pdfimages -list` 核對嵌圖。測試失敗的 PDF 也可能有一頁。重跑會更新同名結果，保留不同輪次前先另存非登入資料。
+- `inventory.cjs` 在 server、compiler 容器用 `private_lab exec -T server node - < evaluation/inventory.cjs` 等命令列出各自實裝套件。web 建置階段以相同 Dockerfile 的 `web` 階段執行此腳本，將 JSON 單獨輸出。清單只涵蓋該階段 pnpm 虛擬存放區。
+- 上游測試在無網路且未掛資料卷的同版映像執行。使用 `docker run --rm --network none --read-only --tmpfs /tmp --user 1000:1000 --cap-drop ALL --security-opt no-new-privileges --cpus 2 --memory 1700m -e HOME=/tmp`，後接 server 映像和 `node --test /app/packages/review/test/review.test.ts`，或 compiler 映像和 `sh -c 'node --test --test-concurrency=1 test/*.test.ts'`。
+- 量測範圍為私有快取的 `builds.cjs`。於四個容器的 `/sys/fs/cgroup` 每約 250 ms 讀 `cpu.stat` 的 usage_usec、`memory.current`、`memory.stat` 的 anon 及 `pids.current`。以 CPU 微秒差除以間隔微秒取得等效核心數，開始與結束的差計總 CPU 時間。採樣峰值不等於核心記錄的瞬間峰值。
+- 收尾先確認 `private_lab ps` 和該專案標籤只涵蓋本輪測試，保存非秘密收據。這些專用卷全為可丟棄的合成資料時，使用 `private_lab down --volumes --timeout 12` 回收該組測試環境。另移除本次的 `lab.env` 及五個隱藏的工作階段檔，不需全域清理 Docker。
