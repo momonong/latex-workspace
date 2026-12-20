@@ -1,3 +1,4 @@
+// LaTeX Workspace · 2026-12-20 · Hide the legacy comment shortcut.
 import { useEffect, useState, type ReactNode } from 'react'
 import { Check, ChevronsUpDown, Copy, Download, FileText, FileType, LayoutTemplate, RotateCcw, Share2, WholeWord } from 'lucide-react'
 import type { EngineSetting, ProjectMeta, SpellCheckLanguage } from '@coltex/shared'
@@ -20,6 +21,7 @@ import { Kbd, KbdGroup } from './ui/kbd.tsx'
 import { Switch } from './ui/switch.tsx'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog.tsx'
 import { DictionaryManager } from './dictionary-manager.tsx'
+import { SourceLink } from './brand.tsx'
 import { LinkList } from './link-list.tsx'
 
 type Props = {
@@ -233,7 +235,7 @@ function ShortcutSettings() {
 
   return (
     <div className="grid gap-1">
-      {SHORTCUT_COMMANDS.map(c => (
+      {SHORTCUT_COMMANDS.filter(c => c.id !== 'addComment').map(c => (
         <div key={c.id} className="grid gap-1 px-2 py-1.5">
           <div className="flex items-center justify-between gap-3">
             <span className="text-sm">{t(c.label)}</span>
@@ -428,6 +430,7 @@ export function ProjectSettingsDialog(props: Props) {
                   <div className="mt-4 grid gap-1">
                     <span className="px-2 text-sm font-medium text-muted-foreground">{t('Git')}</span>
                     <GitClone projectId={project.id} />
+                    <div className="mt-3 border-t px-2"><SourceLink /></div>
                   </div>
                 )}
               </div>

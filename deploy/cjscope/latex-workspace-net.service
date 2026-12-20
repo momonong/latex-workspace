@@ -1,0 +1,17 @@
+[Unit]
+Description=LaTeX Workspace private loopback namespace
+PartOf=latex-workspace.target
+StopWhenUnneeded=yes
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/sleep infinity
+DynamicUser=yes
+PrivateNetwork=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX

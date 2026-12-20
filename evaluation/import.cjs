@@ -27,6 +27,7 @@ lab(async ({ owner }) => {
   const {project, warnings} = await res.json()
   assert.equal(project.rootFile, basename(file))
   assert.deepEqual(warnings, [])
+  if (process.argv[3] === 'workspace') await page.getByRole('radio', {name:'Editor & PDF', exact:true}).click()
   await page.locator('.pdfViewer canvas:visible').first().waitFor()
   await pause(650)
   await screenshot(page,'gallery')

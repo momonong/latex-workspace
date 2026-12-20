@@ -1,3 +1,4 @@
+// LaTeX Workspace · 2026-12-20
 import { t, tk } from '@/lib/i18n'
 
 export type SettingsItem = { title: string; href: string; route: string }
@@ -5,10 +6,7 @@ export type SettingsItem = { title: string; href: string; route: string }
 export const PERSONAL: SettingsItem[] = [
   { title: tk('Account'), href: '#/settings', route: '/settings' },
   { title: tk('Appearance'), href: '#/settings/appearance', route: '/settings/appearance' },
-  { title: tk('Sync services'), href: '#/settings/sync', route: '/settings/sync' },
   { title: tk('Groups'), href: '#/settings/groups', route: '/settings/groups' },
-  { title: tk('AI agent'), href: '#/settings/ai', route: '/settings/ai' },
-  { title: tk('AI skills'), href: '#/settings/skills', route: '/settings/skills' },
 ]
 
 /** Only people who have the AI agent see its skills page (Settings → AI is for everyone: MCP agents bring their own model). */
@@ -25,10 +23,7 @@ export const ADMIN: SettingsItem[] = [
   { title: tk('Manage users'), href: '#/admin/users', route: '/admin/users' },
   { title: tk('Sign-ins'), href: '#/admin/sign-ins', route: '/admin/sign-ins' },
   { title: tk('Invitations'), href: '#/admin/invites', route: '/admin/invites' },
-  { title: tk('AI services'), href: '#/admin/ai', route: '/admin/ai' },
-  { title: tk('AI usage & access'), href: '#/admin/ai/usage', route: '/admin/ai/usage' },
   { title: tk('Storage & backups'), href: '#/admin/backups', route: '/admin/backups' },
-  { title: tk('Network'), href: '#/admin/network', route: '/admin/network' },
 ]
 
 /** The pages admins (team leaders) share with the system administrator: their team and their invitations. */

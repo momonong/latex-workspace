@@ -1,0 +1,22 @@
+# LaTeX Workspace
+
+This distribution is a modified version of [ColTex v0.0.6](https://github.com/coltexeditor/coltex/tree/15c85de82da08d469a812383c477a7d08400d23c), dated 2026-12-20. The application and our changes are offered under the GNU Affero General Public License version 3 only. The original [license](coltex/LICENSE) and [attributions](coltex/NOTICE) are included. Third-party assets retain their respective licenses. LaTeX Workspace is independently maintained.
+
+## What changed
+
+- New application identity, authentication screens, library, per-user layout and bilingual author and review interfaces.
+- A new PostgreSQL migration in `apps/server/drizzle/0042_workspace_proofs.sql`. A separate edition comprises one PDF, source archive, projected passages and private source coordinates. Thread actions have an actor, timestamp and immutable prior events within the record.
+- Owner and editor retain live draft access. Reviewer and viewer get only the latest edition. The owner creates editions and decides suggested replacements. The authorizing server checks every request, applies uniquely matched prose edits to the current document and preserves ambiguous requests for manual handling. The text projection supports a subset of TeX. Always inspect the compiled PDF before publication.
+- Old change-tracking writes, AI, MCP and remote networking routes have been disabled. The production compiler uses an isolated network namespace and a local UNIX socket for the queue. Docker-based local development uses the existing TCP queue. Use isolated test data. The server supports one running instance.
+
+## Rebuild
+
+Use the supplied `coltex/` tree, including the frozen pnpm lockfile and Dockerfiles. The web build serves the corresponding source at `/workspace-source.tar.gz`. In a checkout run `scripts/source.sh` before building. From this downloaded archive copy the original downloaded gzip file there as `coltex/apps/web/public/workspace-source.tar.gz`. Do not add it to Git.
+
+```sh
+cd coltex
+docker build -f apps/server/Dockerfile -t workspace-server .
+docker build --build-arg EDITION=standard -f services/compiler/Dockerfile -t workspace-compiler .
+```
+
+Builds require downloads specified by the upstream Dockerfiles. `coltex/docker-compose.yml` documents the upstream services and volumes. Use only fresh, private storage and unique credentials. Keep the first-run setup on an isolated interface until the administrator exists. For Biber use an empty read-only mount at `/opt/biber-par` so the existing worker creates a private cache for each project. A dedicated deployment example for systemd 259 is included under `deploy/cjscope/`. It needs site-specific paths, domain, identities, credentials, and validation. Do not run a system-wide installer to try the editor. In an existing upstream installation, preserve a restorable backup and reconcile outstanding tracked edits before switching. There is no automatic conversion of pending upstream edits.

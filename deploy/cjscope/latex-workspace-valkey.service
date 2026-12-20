@@ -1,0 +1,44 @@
+[Unit]
+Description=LaTeX Workspace private queue
+PartOf=latex-workspace.target
+BindsTo=latex-workspace-net.service
+JoinsNamespaceOf=latex-workspace-net.service
+After=latex-workspace-net.service
+
+[Service]
+Type=exec
+User=lw-valkey
+Group=lw-valkey
+PrivateNetwork=yes
+PrivatePIDs=yes
+MountAPIVFS=yes
+RootDirectory=/opt/latex-workspace/rootfs/valkey
+WorkingDirectory=/data
+BindPaths=/var/lib/latex-workspace/valkey:/data
+BindPaths=/var/lib/latex-workspace/queue:/run/lwq
+ReadWritePaths=+/data +/run/lwq
+TemporaryFileSystem=/tmp:rw,nosuid,nodev,noexec,size=64M,mode=1777
+LoadCredential=valkey.conf:/etc/latex-workspace/valkey.conf
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+PrivateDevices=yes
+PrivateIPC=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectControlGroups=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictSUIDSGID=yes
+LockPersonality=yes
+LimitCORE=0
+UMask=0077
+MemoryMax=768M
+TasksMax=96
+ExecStart=/usr/local/bin/valkey-server %d/valkey.conf
+Restart=on-failure
+RestartSec=5s
+StandardOutput=null
+StandardError=null

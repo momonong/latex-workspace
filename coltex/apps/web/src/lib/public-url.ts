@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react'
+// LaTeX Workspace · 2026-12-20 · Only issue links on this origin.
 import type { LinkAddress } from '@coltex/shared'
-import { api } from './api.ts'
 
 /**
  * Where a link can point: what the server lists (COLTEX_URL, addresses added
@@ -48,18 +47,6 @@ export function linkChoices(server: LinkAddress[], here = window.location.origin
   return list.some(a => a.kind !== 'local') ? list.filter(a => a.kind !== 'local') : list
 }
 
-/** The link choices, loaded from the server (undefined until then). */
-export function useLinkChoices(): LinkChoice[] | undefined {
-  const [choices, setChoices] = useState<LinkChoice[]>()
-  useEffect(() => {
-    let live = true
-    api.instance().then(
-      i => live && setChoices(linkChoices(i.addresses)),
-      () => live && setChoices(linkChoices([])),
-    )
-    return () => {
-      live = false
-    }
-  }, [])
-  return choices
+export function useLinkChoices(): LinkChoice[] {
+  return linkChoices([])
 }

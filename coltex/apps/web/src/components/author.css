@@ -1,0 +1,179 @@
+/* LaTeX Workspace · 2026-12-20 · Author workspace. Respect dark and alternate editor themes. */
+html:not(.dark) .author-workspace {
+  --background: #eff4f2;
+  --card: white;
+  --foreground: #192e2a;
+  --muted: #eff4f2;
+  --muted-foreground: #516b65;
+  --border: #d6e2de;
+  --primary: #106556;
+  --primary-foreground: white;
+  --accent: #dceee8;
+  --accent-foreground: #0c584b;
+  --sidebar: #f8faf9;
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --ring: #106556;
+  color: var(--foreground);
+}
+
+.author-workspace > header {
+  background: var(--background);
+}
+.author-rail {
+  background: var(--background);
+  padding: 6px;
+  gap: 4px;
+}
+.author-rail > button {
+  min-height: 48px;
+  justify-content: center;
+}
+.author-rail button[aria-pressed=true] {
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.author-files .h-11 {
+  height: 49px;
+}
+.author-main {
+  container-type: inline-size;
+}
+.author-format,
+.author-build {
+  min-height: 48px;
+}
+.author-tools [role=radiogroup] {
+  background: var(--muted);
+}
+.author-tools [role=radio][aria-checked=true] {
+  color: var(--accent-foreground);
+  background: var(--card);
+  box-shadow: 0 1px 2px #16332e1a, inset 0 0 0 1px var(--border);
+}
+.author-tools button:focus-visible,
+.author-rail button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.author-visual > .flex-1 {
+  min-height: 0;
+  background: var(--background);
+  padding: clamp(0px, 4cqw - 22px, 24px);
+  padding-bottom: 0;
+}
+.author-visual .cm-editor {
+  max-width: 980px;
+  margin-inline: auto;
+  box-shadow: 0 0 0 1px var(--border), 0 2px 7px #132f2b08;
+}
+.author-visual .cm-editor .cm-content.cm-content {
+  padding-top: clamp(12px, 3cqw, 40px);
+  padding-bottom: 12vh;
+}
+.author-panes {
+  grid-template-rows: minmax(0, 1fr);
+}
+.author-divider {
+  position: relative;
+  z-index: 1;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  background: var(--border);
+}
+.author-divider::before {
+  content: '';
+  position: absolute;
+  inset: 0 -7px;
+}
+.author-divider::after {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 20px) -2px;
+  border-radius: 4px;
+  background: var(--muted-foreground);
+}
+.author-divider:is(:hover, :focus-visible, :active),
+.author-divider:is(:hover, :focus-visible, :active)::after {
+  background: var(--primary);
+}
+
+@container (width < 840px) {
+  .author-tools {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .author-build {
+    margin-left: 0;
+  }
+  .author-build [role=radiogroup] {
+    margin-left: auto;
+  }
+  .author-format {
+    border-bottom: 1px solid var(--border);
+  }
+  .author-visual > .flex-1 {
+    padding: 0;
+  }
+}
+
+@media (pointer: coarse), (width < 768px) {
+  .author-workspace > header :is(button, a),
+  .author-files [role=treeitem],
+  .author-files .h-11 :is(button, a),
+  .author-tools :is(button, a) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .author-files .h-11 {
+    padding-inline: 0;
+  }
+  .author-tools [role=radiogroup] {
+    height: 48px;
+  }
+  .author-build {
+    gap: 2px;
+    padding-inline: 4px;
+  }
+  .author-tools [role=radio] {
+    padding-inline: 7px;
+  }
+  .author-divider::before {
+    inset-inline: -14px;
+  }
+  @container (width < 540px) {
+    .author-build .author-compile {
+      min-width: 44px;
+    }
+    .author-build .author-compile > span {
+      display: none;
+    }
+  }
+}
+@media (width < 768px) {
+  .author-body {
+    flex-direction: column-reverse;
+  }
+  .author-rail {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 0 4px env(safe-area-inset-bottom);
+    border-right: 0;
+    border-top: 1px solid var(--border);
+  }
+  .author-rail > button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .author-workspace > header [data-slot=button] {
+    padding-inline: 7px;
+  }
+  .author-visual .cm-editor .cm-content.cm-content {
+    padding-inline: 12px;
+  }
+}
+.author-visual .cm-editor.cm-focused {
+  outline: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+  outline-offset: -1px;
+}

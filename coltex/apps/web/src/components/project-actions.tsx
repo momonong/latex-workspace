@@ -1,3 +1,4 @@
+// LaTeX Workspace · 2026-12-20 · Scope actions to the project role.
 import { useCallback, useState } from 'react'
 import {
   Archive,
@@ -202,7 +203,7 @@ export function ProjectTags({ project, className }: { project: ProjectSummary; c
           aria-label={t('Tags')}
           className={cn(
             'flex min-h-7 max-w-full flex-wrap items-center gap-1 rounded-md px-1 py-0.5 text-left transition-colors hover:bg-muted data-[state=open]:bg-muted',
-            !own.length && 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100',
+            !own.length && '[@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100',
             className,
           )}
         >
@@ -227,6 +228,7 @@ let closeOpenMenu: (() => void) | undefined
 
 export function ProjectActions({ project }: { project: ProjectSummary }) {
   const owner = project.role === 'owner'
+  const author = owner || project.role === 'editor'
   // Publishing as a template is for administrators.
   const { canShare } = useCanShareTemplates()
   const [open, setOpen] = useState(false)
@@ -244,48 +246,52 @@ export function ProjectActions({ project }: { project: ProjectSummary }) {
     // Not modal: a click on another project's menu opens that one straight away (closing this one).
     <DropdownMenu open={open} onOpenChange={change} modal={false}>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={t('Project actions')} onClick={e => e.stopPropagation()}>
+        <Button variant="ghost" size="icon-sm" className="max-md:size-11" aria-label={t('Project actions')} onClick={e => e.stopPropagation()}>
           <MoreHorizontal />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56" onClick={e => e.stopPropagation()}>
-        {(owner || project.role === 'editor') && (
-          <DropdownMenuItem onSelect={() => openRenameProject(project.id, project.name)}>
-            <Pencil /> {t('Rename…')}
-          </DropdownMenuItem>
+        {author && (
+          <>
+            <DropdownMenuItem onSelect={() => openRenameProject(project.id, project.name)}>
+              <Pencil /> {t('Rename…')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => openCopyProject(project.id, project.name)}>
+              <Copy /> {t('Make a copy')}
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <a href={api.downloadUrl(project.id)}>
+                <Download /> {t('Download .zip')}
+              </a>
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void downloadPdf(project)}>
+              <FileDown /> {t('Download PDF')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => openWordExport(project.id, project.name)}>
+              <FileType /> {t('Export to Word…')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => openConvert(project.id, project.name)}>
+              <LayoutTemplate /> {t('Convert to template…')}
+            </DropdownMenuItem>
+            {owner && canShare && (
+              <DropdownMenuItem onSelect={() => openPublishTemplate(project.id, project.name)}>
+                <Share2 /> {t('Publish as template…')}
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuSeparator />
+          </>
         )}
-        <DropdownMenuItem onSelect={() => openCopyProject(project.id, project.name)}>
-          <Copy /> {t('Make a copy')}
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <a href={api.downloadUrl(project.id)}>
-            <Download /> {t('Download .zip')}
-          </a>
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => void downloadPdf(project)}>
-          <FileDown /> {t('Download PDF')}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => openWordExport(project.id, project.name)}>
-          <FileType /> {t('Export to Word…')}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => openConvert(project.id, project.name)}>
-          <LayoutTemplate /> {t('Convert to template…')}
-        </DropdownMenuItem>
-        {owner && canShare && (
-          <DropdownMenuItem onSelect={() => openPublishTemplate(project.id, project.name)}>
-            <Share2 /> {t('Publish as template…')}
-          </DropdownMenuItem>
-        )}
-        <DropdownMenuSeparator />
         {project.trashed ? (
           <>
             <DropdownMenuItem onSelect={() => void setTrashed([project], false)}>
               <Undo2 /> {t('Restore')}
             </DropdownMenuItem>
-            <DropdownMenuItem variant="destructive" onSelect={() => void deleteOrLeave([project])}>
-              {owner ? <Trash2 /> : <LogOut />}
-              {owner ? t('Delete forever') : t('Leave project')}
-            </DropdownMenuItem>
+            {author && (
+              <DropdownMenuItem variant="destructive" onSelect={() => void deleteOrLeave([project])}>
+                {owner ? <Trash2 /> : <LogOut />}
+                {owner ? t('Delete forever') : t('Leave project')}
+              </DropdownMenuItem>
+            )}
           </>
         ) : (
           <>

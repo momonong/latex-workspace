@@ -1,3 +1,4 @@
+// LaTeX Workspace · 2026-12-20
 import { useEffect, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -27,7 +28,7 @@ export function HelpPage({ route, user }: { route: string; user: SessionUser }) 
   useEffect(() => {
     let cancelled = false
     setText(undefined)
-    void loadDoc(locale, section.id).then(doc => !cancelled && setText(doc))
+    void loadDoc(locale === 'zh-TW' ? 'zh-TW' : 'en', section.id).then(doc => !cancelled && setText(doc))
     return () => {
       cancelled = true
     }

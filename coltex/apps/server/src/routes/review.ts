@@ -1,7 +1,9 @@
+// LaTeX Workspace · 2026-12-20. Isolated editions and author-only draft access.
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 import { ChangeDecisionBody, ChangeDecisionResult, CreateThreadBody, MessageBody, ProjectId, ReviewState, TrackChangesState } from '@coltex/shared'
 import { requireUser } from '../auth/fastify.ts'
+import { ForbiddenError } from '../errors.ts'
 import type { Deps } from '../deps.ts'
 
 const IdParams = z.object({ id: ProjectId })
@@ -15,6 +17,10 @@ const Ok = z.object({ ok: z.literal(true) })
  * and switching tracking needs edit rights.
  */
 export const reviewRoutes: FastifyPluginAsyncZod<Deps> = async (app, { projects, review }) => {
+  // Kept read-only for upstream clients fetching the panel on startup.
+  app.addHook('onRequest', async req => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') throw new ForbiddenError('Use a separate review edition')
+  })
   const actor = async (projectId: string, req: Parameters<typeof requireUser>[0], minRole: 'viewer' | 'reviewer' | 'editor' = 'viewer') => {
     const userId = requireUser(req).id
     const { role } = await projects.requireAccess(projectId, userId, minRole)

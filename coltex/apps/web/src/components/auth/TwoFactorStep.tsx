@@ -1,3 +1,4 @@
+// LaTeX Workspace · 2026-12-20 · Account and invitation interface.
 import { useState, type FormEvent } from 'react'
 import { ArrowRight, KeyRound, ShieldCheck } from 'lucide-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -54,7 +55,7 @@ export function TwoFactorStep({ onSignedIn, onBack }: { onSignedIn: () => void; 
               placeholder={recovery ? 'xxxxx-xxxxx' : '123456'}
               value={code}
               onChange={e => setCode(e.target.value)}
-              className="font-mono tracking-widest"
+              className="tracking-widest tabular-nums"
             />
             <InputGroupAddon>{recovery ? <KeyRound /> : <ShieldCheck />}</InputGroupAddon>
           </InputGroup>
@@ -70,7 +71,7 @@ export function TwoFactorStep({ onSignedIn, onBack }: { onSignedIn: () => void; 
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
-        <Button type="submit" size="lg" disabled={busy || !code.trim()} className="h-10 w-full shadow-md shadow-primary/25">
+        <Button type="submit" size="lg" disabled={busy || !code.trim()} className="h-10 w-full">
           {busy ? <Spinner /> : null} {t('Verify')} {!busy && <ArrowRight />}
         </Button>
         <div className="flex justify-between text-xs">

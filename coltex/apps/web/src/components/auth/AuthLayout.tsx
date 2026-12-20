@@ -1,106 +1,24 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { motion } from 'motion/react'
-import { Check, GitBranch, Languages, ShieldCheck, Sparkles, Users } from 'lucide-react'
-import { LogoMark } from '@/components/brand'
+// LaTeX Workspace · 2026-12-20 · Sign-in and invitation layout.
+import type { ReactNode } from 'react'
+import { Check, Languages } from 'lucide-react'
+import { Logo, SourceLink } from '@/components/brand'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { LOCALES, setLocale, t, tk, useLocale } from '@/lib/i18n'
+import { LOCALES, setLocale, t, useLocale } from '@/lib/i18n'
+import './auth.css'
 
-const FEATURES = [
-  { icon: Users, title: tk('Write together, live'), text: tk('Real-time editing with cursors, presence and per-user undo.') },
-  { icon: Sparkles, title: tk('An agent that compiles'), text: tk('Fixes errors as a reviewable diff, verified by a real build.') },
-  { icon: GitBranch, title: tk('Every version kept'), text: tk('Automatic history with labels, compare and one-click restore.') },
-  { icon: ShieldCheck, title: tk('Your server, your data'), text: tk('Self-hosted, invitation-only, with a sandboxed TeX Live.') },
-]
-
-// LaTeX source, shown as is in every language.
-const SNIPPET = [
-  String.raw`\documentclass{article}`,
-  String.raw`\usepackage{amsmath}`,
-  String.raw`\begin{document}`,
-  String.raw`\section{Results}`,
-  'We find that', // i18n-ignore
-  String.raw`\begin{equation}`,
-  '  E = mc^2',
-  String.raw`\end{equation}`,
-  String.raw`\end{document}`,
-]
-
-/**
- * The typing, frame by frame: [line, characters shown]. Lines are typed in
- * order, except that a finished \begin{…} brings its \end{…} at once, the
- * way the editor closes environments.
- */
-const FRAMES: [number, number][] = (() => {
-  const frames: [number, number][] = []
-  const typed = SNIPPET.map(() => false)
-  SNIPPET.forEach((line, i) => {
-    if (typed[i]) return
-    for (let n = 1; n <= line.length; n++) frames.push([i, n])
-    typed[i] = true
-    const env = /^\\begin\{(\w+)\}/.exec(line)?.[1]
-    const close = env ? SNIPPET.findIndex((l, j) => j > i && l === `\\end{${env}}`) : -1
-    if (close >= 0) {
-      frames.push([close, SNIPPET[close]!.length])
-      typed[close] = true
-    }
-  })
-  return frames
-})()
-
-/** Types the snippet out once, like someone writing, in a panel that keeps its size. */
-function TypedSnippet() {
-  const [step, setStep] = useState(0)
-  useEffect(() => {
-    if (step >= FRAMES.length) return
-    const prev = FRAMES[step - 1]
-    // A pause before starting, and after each line, as when writing.
-    const delay = step === 0 ? 500 : prev && prev[1] === SNIPPET[prev[0]]!.length ? 260 : 32
-    const timer = setTimeout(() => setStep(step + 1), delay)
-    return () => clearTimeout(timer)
-  }, [step])
-  const shown = SNIPPET.map(() => 0)
-  for (const [line, n] of FRAMES.slice(0, step)) shown[line] = n
-  const cursor = step < FRAMES.length ? FRAMES[step]![0] : FRAMES.at(-1)![0]
-  return (
-    <pre className="font-mono text-[13px] leading-[1.35rem] text-white/90" aria-label={SNIPPET.join('\n')}>
-      {SNIPPET.map((full, i) => {
-        const line = full.slice(0, shown[i])
-        return (
-          <div key={i} className="flex h-[1.35rem] gap-3" aria-hidden>
-            <span className="w-4 shrink-0 select-none text-right text-white/30">{i + 1}</span>
-            <span className="whitespace-pre">
-              {line.split(/(\\[a-zA-Z]+)/).map((part, j) =>
-                part.startsWith('\\') ? (
-                  <span key={j} className="text-sky-200">
-                    {part}
-                  </span>
-                ) : (
-                  part
-                ),
-              )}
-              {i === cursor && <span className="ml-px inline-block h-4 w-[2px] translate-y-[3px] animate-pulse bg-white" />}
-            </span>
-          </div>
-        )
-      })}
-    </pre>
-  )
-}
-
-/** These pages are seen before signing in, so the language can be picked here too. */
 function LanguageMenu() {
   const locale = useLocale()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" className="text-muted-foreground" aria-label={t('Language')}>
-          <Languages /> {LOCALES.find(x => x.id === locale)?.label}
+        <Button variant="ghost" size="sm" className="min-h-11 text-muted-foreground" aria-label={t('Language')}>
+          <Languages /> <span className="max-[420px]:sr-only">{LOCALES.find(x => x.id === locale)?.label}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {LOCALES.map(x => (
-          <DropdownMenuItem key={x.id} onSelect={() => void setLocale(x.id)}>
+        {LOCALES.filter(x => x.id === 'zh-TW' || x.id === 'en').map(x => (
+          <DropdownMenuItem key={x.id} className="max-md:min-h-11" onSelect={() => void setLocale(x.id)}>
             {x.label}
             {locale === x.id && <Check className="ml-auto" />}
           </DropdownMenuItem>
@@ -110,94 +28,74 @@ function LanguageMenu() {
   )
 }
 
-/** The form's card. */
-function AuthCard({ children }: { children: ReactNode }) {
-  return <div className="relative w-full max-w-[420px] rounded-2xl border bg-card p-8 text-card-foreground shadow-2xl shadow-blue-950/40 max-sm:p-6">{children}</div>
+// Draw the exact parametric curves of the example handout once, outside form renders.
+const plots = ([[2, 1], [3, 2], [5, 4]] as const).map(([m, n]) => {
+  const points = Array.from({ length: 361 }, (_, i) => {
+    const angle = i * Math.PI / 180
+    return [Math.sin(m * angle + Math.PI / 4), -Math.sin(n * angle)].map(v => (v * 48).toFixed(2)).join(',')
+  })
+  return { ratio: `${m}∶${n}`, points: points.join(' ') }
+})
+
+/** An original, static lecture example. These annotations are part of the illustration. */
+function LectureExample() {
+  const zh = useLocale() === 'zh-TW'
+  return (
+    <aside className="lw-specimen" lang={zh ? 'zh-Hant' : 'en'} aria-labelledby="lw-sample-title">
+      <div className="lw-folio"><i>{zh ? '數學講義' : 'Lecture notes'}</i><span>1</span></div>
+      <h2 id="lw-sample-title">{zh ? '李沙育曲線' : 'Lissajous curves'}</h2>
+      <p>
+        {zh ? (
+          <><b>例題一　</b>將兩個互相垂直的簡諧運動疊加，觀察它們描出的軌跡。當兩者的頻率比是<del>整數</del><ins>有理數</ins>時，曲線會閉合。</>
+        ) : (
+          <><b>Example 1.</b> Combine two oscillations at right angles and trace their path.
+          The curve closes when the frequency ratio is <del>an integer</del> <ins>a rational number</ins>.</>
+        )}
+      </p>
+      <div className="lw-equation">
+        <span><i>x</i>(<i>t</i>) = sin(<i>mt</i> + <i>φ</i>),</span>
+        <span><i>y</i>(<i>t</i>) = sin(<i>nt</i>)</span>
+        <span>(1)</span>
+      </div>
+      <figure>
+        <div className="lw-plots">
+          {plots.map(plot => (
+            <div key={plot.ratio}>
+              <svg viewBox="-56 -56 112 112" aria-hidden="true">
+                <path d="M-56 0H56 M0-56V56" stroke="#b9c6c2" strokeWidth=".85" />
+                <polyline points={plot.points} fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinejoin="round" />
+              </svg>
+              {plot.ratio}
+            </div>
+          ))}
+        </div>
+        <figcaption>{zh ? <>圖一　<mark>固定相位差</mark>下的三種頻率比。</> : <><i>Figure 1.</i> Three frequency ratios at a <mark>fixed phase offset</mark>.</>}</figcaption>
+      </figure>
+      <div className="lw-margin-note">
+        <b>{zh ? '協作者' : 'Collaborator'}</b>
+        <p>{zh ? '圖說可以補上相位差嗎？' : 'Could we include the phase offset in the caption?'}</p>
+        <ins>φ = π/4</ins>
+      </div>
+    </aside>
+  )
 }
 
-/** Sign-in, first-run setup and invitations: the introduction and the form's card side by side, on blue. */
 export function AuthLayout({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children: ReactNode }) {
   return (
-    <div className="relative flex min-h-full flex-col overflow-hidden bg-primary text-white dark:bg-blue-950">
-      {/* Grid paper */}
-      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgb(255_255_255/0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgb(255_255_255/0.06)_1px,transparent_1px)] bg-[size:32px_32px]" />
-
-      <header className="relative flex items-center justify-between p-4 lg:px-10 lg:pt-8 [@media(max-height:820px)]:lg:pt-5">
-        <div className="flex items-center gap-3">
-          <LogoMark className="size-10 rounded-lg bg-white/15 ring-1 ring-white/30" />
-          <span className="text-2xl font-semibold tracking-tight">ColTex</span>
-        </div>
+    <div className="lw-auth">
+      <header>
+        <Logo />
+        <LanguageMenu />
       </header>
-
-      {/* The intro beside the card fits the window's height as well: shorter windows get a
-          tighter heading, feature titles without their text, and below 700 px no code panel. */}
-      <main className="relative mx-auto grid w-full max-w-6xl flex-1 items-center gap-14 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-24 [@media(max-height:820px)]:py-4">
-        <aside className="hidden lg:block">
-          <div className="grid gap-8 [@media(max-height:860px)]:gap-5">
-            <motion.h2
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              className="max-w-md text-4xl leading-tight font-semibold tracking-tight [@media(max-height:860px)]:text-3xl"
-            >
-              {t('LaTeX for your whole group, on your own server.')}
-            </motion.h2>
-
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.15, duration: 0.5 }}
-              className="w-full max-w-sm rounded-2xl border border-white/20 bg-white/10 px-4 py-3.5 shadow-2xl shadow-indigo-950/30 backdrop-blur [@media(max-height:700px)]:hidden"
-            >
-              <div className="mb-2.5 flex items-center gap-1.5">
-                <span className="size-2.5 rounded-full bg-white/30" />
-                <span className="size-2.5 rounded-full bg-white/30" />
-                <span className="size-2.5 rounded-full bg-white/30" />
-                <span className="ml-2 text-xs text-white/60">main.tex</span>
-              </div>
-              <TypedSnippet />
-            </motion.div>
-
-            <div className="grid max-w-md gap-4 sm:grid-cols-2 [@media(max-height:820px)]:gap-3">
-              {FEATURES.map((f, i) => (
-                <motion.div
-                  key={f.title}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3 + i * 0.08 }}
-                  className="flex items-start gap-3 [@media(max-height:820px)]:items-center"
-                >
-                  <span className="h-fit rounded-lg bg-white/15 p-2">
-                    <f.icon className="size-4" />
-                  </span>
-                  <span className="grid gap-0.5">
-                    <span className="text-sm font-medium">{t(f.title)}</span>
-                    <span className="text-xs leading-relaxed text-white/70 [@media(max-height:820px)]:hidden">{t(f.text)}</span>
-                  </span>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-
-        </aside>
-
-        <div className="flex justify-center">
-          <AuthCard>
-            <div className="absolute top-5 right-5 max-sm:top-3 max-sm:right-3">
-              <LanguageMenu />
-            </div>
-            <h1 className="pr-24 text-2xl font-semibold tracking-tight">{title}</h1>
-            {subtitle && <p className="mt-1.5 text-sm text-muted-foreground">{subtitle}</p>}
-            <div className="mt-7">{children}</div>
-          </AuthCard>
+      <main>
+        <div className="lw-auth-form">
+          <h1>{title}</h1>
+          {subtitle && <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>}
+          <div className="mt-7">{children}</div>
         </div>
+        <LectureExample />
       </main>
-
-      <footer className="relative p-4 text-center text-sm text-white/70 lg:pb-8 [@media(max-height:820px)]:lg:pb-4">
-        <a href="https://github.com/coltexeditor/coltex" target="_blank" rel="noreferrer" className="underline-offset-4 transition-colors hover:text-white hover:underline">
-          {t('Open source under AGPL-3.0')}
-        </a>
-      </footer>
+      <footer><SourceLink /></footer>
     </div>
   )
 }

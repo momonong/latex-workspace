@@ -2098,3 +2098,6 @@ export function permissionInProject(chosen: AiPermission, role: ProjectRole): Ai
   if (role === 'reviewer') return 'manual'
   return null
 }
+
+// LaTeX Workspace · 2026-12-20
+export type * from './proof.ts'

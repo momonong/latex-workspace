@@ -1,3 +1,4 @@
+// LaTeX Workspace · 2026-12-20. Isolated editions and author-only draft access.
 import type { NetworkService } from './network/service.ts'
 import type { AiService } from './ai/service.ts'
 import type { AiSessionManager } from './ai/session.ts'
@@ -33,7 +34,7 @@ export type Deps = {
   accounts: AccountService
   projects: ProjectService
   store: ProjectStore
-  queue: Pick<CompileQueue, 'compile' | 'synctex' | 'stats' | 'texLookup' | 'renderPage'>
+  queue: Pick<CompileQueue, 'compile' | 'forget' | 'synctex' | 'stats' | 'texLookup' | 'renderPage'>
   collab: CollabHooks
   ai: AiService
   aiSessions: AiSessionManager

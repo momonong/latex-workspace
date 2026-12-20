@@ -1,3 +1,5 @@
+// LaTeX Workspace · 2026-12-20 · Restore the active manuscript position without taking focus.
+import { preference, remember } from './author-view.ts'
 import { tags } from '@lezer/highlight'
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
 import { Compartment, EditorState, Prec, type Extension } from '@codemirror/state'
@@ -91,6 +93,7 @@ export type EditorSpelling = { language: SpellCheckLanguage; manager?: HunspellM
 type Props = {
   /** Identifies the open document; a new key resets editor state. */
   docKey: string
+  cursorKey?: string
   /** File path, used to pick the language. */
   path: string
   /** The shared document this editor is bound to. */
@@ -319,7 +322,7 @@ function shortcutKeymap(custom: CustomShortcuts, readOnly: boolean, actions: { s
       return true
     },
   }
-  const commands = SHORTCUT_COMMANDS.filter(c => !readOnly || !EDITING.includes(c.id))
+  const commands = SHORTCUT_COMMANDS.filter(c => c.id !== 'addComment' && (!readOnly || !EDITING.includes(c.id)))
   const bindings: KeyBinding[] = commands.flatMap(c => bindingsFor(c.id, custom).map(key => ({ key, run: run[c.id], preventDefault: true })))
   for (const c of commands) if (custom[c.id]) for (const key of c.defaults) bindings.push({ key, run: () => true, preventDefault: true })
   return Prec.highest(keymap.of(bindings))
@@ -357,7 +360,7 @@ const diagnosticsTheme = EditorView.theme({
 })
 
 export const CodeEditor = forwardRef<CodeEditorHandle, Props>(function CodeEditor(
-  { docKey, path, collab, readOnly = false, metadata, onChange, onSave, onFind, onSelectionChange, review, spelling, visual = false, visualFiles, annotations },
+  { docKey, cursorKey, path, collab, readOnly = false, metadata, onChange, onSave, onFind, onSelectionChange, review, spelling, visual = false, visualFiles, annotations },
   ref,
 ) {
   const host = useRef<HTMLDivElement>(null)
@@ -497,8 +500,19 @@ export const CodeEditor = forwardRef<CodeEditorHandle, Props>(function CodeEdito
     callbacks.current.onChange(state.doc.toString())
     callbacks.current.onSelectionChange?.(undefined)
     view.current = v
+    const cursor = cursorKey && Number(preference(cursorKey))
+    if (cursor && Number.isSafeInteger(cursor) && cursor > 0) {
+      const anchor = Math.min(cursor, v.state.doc.length)
+      v.dispatch({ selection: { anchor }, effects: EditorView.scrollIntoView(anchor, { y: 'center' }) })
+    }
+    const saveCursor = () => {
+      if (cursorKey) remember(cursorKey, String(v.state.selection.main.head))
+    }
+    window.addEventListener('pagehide', saveCursor)
     for (const l of listeners.current) l()
     return () => {
+      saveCursor()
+      window.removeEventListener('pagehide', saveCursor)
       view.current = null
       v.destroy()
     }

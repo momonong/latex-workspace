@@ -1,8 +1,11 @@
+// LaTeX Workspace · 2026-12-20 · Shared workspace navigation and source access.
 import { Fragment, type ReactNode } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
 import {
-  BookOpen,
+  Archive,
   ArrowLeft,
+  Bell,
+  BookOpen,
+  Files,
   ChevronsUpDown,
   LogOut,
   MoreHorizontal,
@@ -10,8 +13,10 @@ import {
   Plus,
   Settings,
   Trash2,
+  UsersRound,
+  type LucideIcon,
 } from 'lucide-react'
-import { Logo } from '@/components/brand'
+import { Logo, LogoMark, SourceLink } from '@/components/brand'
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -46,6 +51,7 @@ import {
   SidebarProvider,
   SidebarRail,
   SidebarTrigger,
+  useSidebar,
 } from '@/components/ui/sidebar'
 import { UserAvatar } from '@/components/user-avatar'
 import { authClient, type SessionUser } from '@/lib/auth'
@@ -53,7 +59,6 @@ import { t, tk } from '@/lib/i18n'
 import { useUnreadNotifications } from '@/lib/notifications'
 import { navigate } from '@/lib/router'
 import { adminItems, isSettingsRoute, personalItems, settingsItemActive, settingsTitle, type SettingsItem } from '@/pages/settings/nav'
-import { useAiAvailable } from '@/lib/ai'
 import { helpSection, helpSections, helpTitle, isHelpRoute } from '@/pages/help/nav'
 import { useTags } from '@/lib/tags'
 import { forgetTheme } from '@/lib/theme'
@@ -62,17 +67,18 @@ import { TagDialogHost, deleteTag, openTagDialog } from '@/components/tag-dialog
 import { ProjectDialogs } from './project-dialogs'
 import { ROLE_NAME } from '@/lib/roles'
 import { cn } from '@/lib/utils'
+import '@/pages/projects.css'
 
-type NavItem = { title: string; href: string; match: (route: string) => boolean; unread?: boolean }
+type NavItem = { icon: LucideIcon; title: string; href: string; match: (route: string) => boolean; unread?: boolean }
 
 // The same navigation for everyone; settings (and administration, for admins) open from the user menu.
 const WORKSPACE: NavItem[] = [
   // The workspace is the list of all projects (user's decision: one page, not two).
-  { title: tk('Workspace'), href: '#/', match: r => r === '/' || r === '/projects' },
-  { title: tk('Notifications'), href: '#/notifications', match: r => r === '/notifications', unread: true },
-  { title: tk('Shared with me'), href: '#/shared', match: r => r === '/shared' },
-  { title: tk('Archived'), href: '#/archived', match: r => r === '/archived' },
-  { title: tk('Trash'), href: '#/trash', match: r => r === '/trash' },
+  { icon: Files, title: tk('Workspace'), href: '#/', match: r => r === '/' || r === '/projects' },
+  { icon: Bell, title: tk('Notifications'), href: '#/notifications', match: r => r === '/notifications', unread: true },
+  { icon: UsersRound, title: tk('Shared with me'), href: '#/shared', match: r => r === '/shared' },
+  { icon: Archive, title: tk('Archived'), href: '#/archived', match: r => r === '/archived' },
+  { icon: Trash2, title: tk('Trash'), href: '#/trash', match: r => r === '/trash' },
 ]
 
 /** Breadcrumb trail for a route. */
@@ -163,7 +169,8 @@ function SettingsGroup({ label, items, route }: { label: string; items: Settings
 
 /** The sidebar while settings are open: a way back, the personal pages, and (for admins) administration. */
 function SettingsNav({ user, route }: { user: SessionUser; route: string }) {
-  const aiAvailable = useAiAvailable(user.id, route)
+  const personal = personalItems(false).filter(i => i.route !== '/settings/ai')
+  const administration = adminItems(user).filter(i => !i.route.startsWith('/admin/ai'))
   return (
     <>
       <SidebarGroup>
@@ -178,8 +185,8 @@ function SettingsNav({ user, route }: { user: SessionUser; route: string }) {
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarGroup>
-      <SettingsGroup label={t('Personal')} items={personalItems(aiAvailable)} route={route} />
-      {adminItems(user).length > 0 && <SettingsGroup label={t('Administration')} items={adminItems(user)} route={route} />}
+      <SettingsGroup label={t('Personal')} items={personal} route={route} />
+      {administration.length > 0 && <SettingsGroup label={t('Administration')} items={administration} route={route} />}
     </>
   )
 }
@@ -204,7 +211,7 @@ function HelpNav({ user, route }: { user: SessionUser; route: string }) {
       <SidebarGroup>
         <SidebarGroupLabel>{t('Help documentation')}</SidebarGroupLabel>
         <SidebarMenu>
-          {helpSections(user).map(section => (
+          {helpSections(user).filter(section => section.id !== 'ai').map(section => (
             <SidebarMenuItem key={section.id}>
               <SidebarMenuButton asChild isActive={section.id === current.id}>
                 <a href={`#/help/${section.id}`}>
@@ -223,9 +230,10 @@ function AppSidebar({ user, route }: { user: SessionUser; route: string }) {
   const inSettings = isSettingsRoute(route, user)
   const inHelp = isHelpRoute(route)
   const unread = useUnreadNotifications()
+  const { isMobile, setOpenMobile } = useSidebar()
   return (
     <Sidebar collapsible="offcanvas">
-      <SidebarHeader>
+      <SidebarHeader className="lw-nav-head" onClick={() => isMobile && setOpenMobile(false)}>
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
@@ -236,58 +244,50 @@ function AppSidebar({ user, route }: { user: SessionUser; route: string }) {
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
-      <SidebarContent className="overflow-x-hidden">
+      <SidebarContent
+        className="lw-navigation overflow-x-hidden"
+        onClick={event => {
+          if (isMobile && (event.target as Element).closest('a[href]')) setOpenMobile(false)
+        }}
+      >
         {/* Settings take over the sidebar instead of opening a second column of navigation. */}
-        <AnimatePresence mode="popLayout" initial={false}>
-          {inSettings || inHelp ? (
-            <motion.div
-              key={inHelp ? 'help' : 'settings'}
-              initial={{ opacity: 0, x: 24 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 24 }}
-              transition={{ duration: 0.2, ease: 'easeOut' }}
-            >
-              {inHelp ? <HelpNav user={user} route={route} /> : <SettingsNav user={user} route={route} />}
-            </motion.div>
-          ) : (
-            <motion.div
-              key="workspace"
-              initial={{ opacity: 0, x: -24 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -24 }}
-              transition={{ duration: 0.2, ease: 'easeOut' }}
-            >
-              <SidebarGroup>
-                <SidebarMenu>
-                  {WORKSPACE.map(item => (
-                    <SidebarMenuItem key={item.href}>
-                      <SidebarMenuButton asChild isActive={item.match(route)}>
-                        <a href={item.href}>
-                          <span>{t(item.title)}</span>
-                        </a>
-                      </SidebarMenuButton>
-                      {item.unread && unread > 0 && (
-                        <SidebarMenuBadge className="rounded-full bg-primary px-1.5 text-primary-foreground peer-hover/menu-button:text-primary-foreground peer-data-active/menu-button:text-primary-foreground">
-                          {unread > 99 ? '99+' : unread}
-                        </SidebarMenuBadge>
-                      )}
-                    </SidebarMenuItem>
-                  ))}
-                </SidebarMenu>
-              </SidebarGroup>
-              <TagsGroup route={route} />
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {inSettings ? (
+          <SettingsNav user={user} route={route} />
+        ) : inHelp ? (
+          <HelpNav user={user} route={route} />
+        ) : (
+          <>
+            <SidebarGroup>
+              <SidebarMenu>
+                {WORKSPACE.map(item => (
+                  <SidebarMenuItem key={item.href}>
+                    <SidebarMenuButton asChild isActive={item.match(route)}>
+                      <a href={item.href}>
+                        <item.icon aria-hidden />
+                        <span>{t(item.title)}</span>
+                      </a>
+                    </SidebarMenuButton>
+                    {item.unread && unread > 0 && (
+                      <SidebarMenuBadge className="rounded-full bg-primary px-1.5 text-primary-foreground peer-hover/menu-button:text-primary-foreground peer-data-active/menu-button:text-primary-foreground">
+                        {unread > 99 ? '99+' : unread}
+                      </SidebarMenuBadge>
+                    )}
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroup>
+            <TagsGroup route={route} />
+          </>
+        )}
       </SidebarContent>
-      <SidebarFooter>
+      <SidebarFooter className="min-w-0">
         <SidebarMenu>
           <SidebarMenuItem>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent">
                   <UserAvatar id={user.id} name={user.name} className="rounded-lg" />
-                  <span className="grid flex-1 text-left text-sm leading-tight">
+                  <span className="grid min-w-0 flex-1 text-left text-sm leading-tight">
                     <span className="truncate font-medium">{user.name}</span>
                     <span className="truncate text-xs text-muted-foreground">{user.email}</span>
                   </span>
@@ -305,10 +305,10 @@ function AppSidebar({ user, route }: { user: SessionUser; route: string }) {
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => navigate('/settings')}>
+                <DropdownMenuItem onSelect={() => { setOpenMobile(false); navigate('/settings') }}>
                   <Settings /> {t('Settings')}
                 </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => navigate('/help')}>
+                <DropdownMenuItem onSelect={() => { setOpenMobile(false); navigate('/help') }}>
                   <BookOpen /> {t('Help documentation')}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
@@ -325,18 +325,18 @@ function AppSidebar({ user, route }: { user: SessionUser; route: string }) {
   )
 }
 
-/** The console layout: sidebar, top bar, and the animated page area. */
+/** The console layout: sidebar, top bar, and the current page. */
 export function AppShell({ user, route, children }: { user: SessionUser; route: string; children: ReactNode }) {
   const trail = crumbs(route, user)
-  const pageKey = route
 
   return (
-    <SidebarProvider className="h-full min-h-0">
+    <SidebarProvider className="lw-shell h-full min-h-0">
       <AppSidebar user={user} route={route} />
-      <SidebarInset className="min-h-0 min-w-0 overflow-hidden">
-        <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
-          <SidebarTrigger className="-ml-1" />
-          <Separator orientation="vertical" className="mr-1 data-vertical:self-center data-[orientation=vertical]:h-4" />
+      <SidebarInset className="min-h-0 min-w-0 overflow-hidden bg-transparent">
+        <header className="lw-shell-header flex h-12 shrink-0 items-center gap-2 px-4">
+          <SidebarTrigger className="-ml-2 max-md:size-11" />
+          <LogoMark size={24} className="md:hidden" />
+          <Separator orientation="vertical" className="mr-1 max-md:hidden data-vertical:self-center data-[orientation=vertical]:h-4" />
           <Breadcrumb>
             <BreadcrumbList>
               {trail.map((c, i) => (
@@ -349,18 +349,12 @@ export function AppShell({ user, route, children }: { user: SessionUser; route: 
               ))}
             </BreadcrumbList>
           </Breadcrumb>
+          <div className="ml-auto flex shrink-0 items-center"><SourceLink /></div>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          {/* Enter-only transition: the next page mounts at once (no waiting on an exit animation). */}
-          <motion.div
-            key={pageKey}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.22, ease: 'easeOut' }}
-            className="w-full px-4 py-6 md:px-6"
-          >
+        <div key={route} className="lw-sheet min-h-0 flex-1 overflow-y-auto">
+          <div className="w-full px-4 py-6 md:px-6">
             {children}
-          </motion.div>
+          </div>
         </div>
       </SidebarInset>
       <ProjectDialogs />

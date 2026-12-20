@@ -1,3 +1,4 @@
+// LaTeX Workspace · 2026-12-20
 import { t, tk } from '@/lib/i18n'
 
 /** Sections of the help documentation; each is docs/<locale>/<id>.md. */
@@ -9,12 +10,10 @@ export const HELP_SECTIONS: { id: string; title: string; admin?: boolean }[] = [
   { id: 'collaboration', title: tk('Collaboration') },
   { id: 'history', title: tk('History') },
   { id: 'references', title: tk('References') },
-  { id: 'ai', title: tk('AI agent') },
   { id: 'templates', title: tk('Templates') },
   { id: 'projects', title: tk('Projects') },
   { id: 'settings', title: tk('Settings') },
   { id: 'admin', title: tk('Administration'), admin: true },
-  { id: 'deployment', title: tk('Deployment and network'), admin: true },
 ]
 
 export const isHelpRoute = (route: string) => route === '/help' || route.startsWith('/help/')

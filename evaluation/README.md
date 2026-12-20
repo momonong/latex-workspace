@@ -122,3 +122,45 @@ test "$rc" = 0
 - 上游測試在無網路且未掛資料卷的同版映像執行。使用 `docker run --rm --network none --read-only --tmpfs /tmp --user 1000:1000 --cap-drop ALL --security-opt no-new-privileges --cpus 2 --memory 1700m -e HOME=/tmp`，後接 server 映像和 `node --test /app/packages/review/test/review.test.ts`，或 compiler 映像和 `sh -c 'node --test --test-concurrency=1 test/*.test.ts'`。
 - 量測範圍為私有快取的 `builds.cjs`。於四個容器的 `/sys/fs/cgroup` 每約 250 ms 讀 `cpu.stat` 的 usage_usec、`memory.current`、`memory.stat` 的 anon 及 `pids.current`。以 CPU 微秒差除以間隔微秒取得等效核心數，開始與結束的差計總 CPU 時間。採樣峰值不等於核心記錄的瞬間峰值。
 - 收尾先確認 `private_lab ps` 和該專案標籤只涵蓋本輪測試，保存非秘密收據。這些專用卷全為可丟棄的合成資料時，使用 `private_lab down --volumes --timeout 12` 回收該組測試環境。另移除本次的 `lab.env` 及五個隱藏的工作階段檔，不需全域清理 Docker。
+
+## 重現 LaTeX Workspace 第一版
+
+前文保留上游原版重現流程。驗證衍生版時請另起空白實驗，不共用舊卷、連接埠或登入狀態。準備段沿用全新的 `lab`、`LW_LAB`、隨機帳密、驗收工具與環境變數，省略上游 clone 及 SHA-1 斷言，在定義 `base_compose` 和執行 pull、build 前改用已核對的本機原始碼。開發機實測為 Node 24.24.0、pnpm 11.26.0、Playwright 1.62.1 及 Chromium 151。確認沒有未授權檔案混入建置目錄。
+
+```bash
+scripts/source.sh
+base_compose=(docker compose -p "$COMPOSE_PROJECT_NAME" --env-file "$lab/lab.env" -f "$root/coltex/docker-compose.yml" -f "$root/evaluation/lab.yml")
+workspace_lab() { "${base_compose[@]}" -f "$root/evaluation/biber.yml" "$@"; }
+workspace_lab config --images
+workspace_lab pull postgres valkey
+workspace_lab build server compiler
+workspace_lab run --rm -T --no-deps --user 0:0 --entrypoint sh server -ec \
+  'chown 1000:1000 /data /data/projects /data/outputs; chmod 700 /data /data/projects; chmod 711 /data/outputs'
+workspace_lab up -d --no-build --pull never server postgres valkey compiler loopback
+curl --retry 15 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:23690/api/setup
+curl -fsS http://127.0.0.1:23690/workspace-source.tar.gz | cmp - coltex/apps/web/public/workspace-source.tar.gz
+node coltex/apps/server/test/proof.test.ts
+node evaluation/workspace.cjs
+node evaluation/workspace-invite.cjs
+node evaluation/workspace-ui.cjs
+node evaluation/workspace-sync.cjs
+workspace_lab restart server compiler
+curl --retry 15 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:23690/api/health
+node evaluation/workspace-sync.cjs restore
+```
+
+再用「公開樣本」段的兩個固定檔案執行下列檢查。測試僅處理合成資料和公開範本。這組測試不操作正式服務。
+
+```bash
+node evaluation/engines.cjs private
+node evaluation/builds.cjs "$lab/overleaf.zip" private
+node evaluation/import.cjs "$lab/bare.tex" workspace
+```
+
+需要依指定版本逐位元組核對現役原始碼封裝時，使用服務對應的應用提交。後續純文件提交仍會改變 Git archive 的提交時間及識別碼。
+
+```bash
+git archive --format=tar --prefix=latex-workspace/ b7b5f69 -- coltex scripts deploy/cjscope WORKSPACE.md | gzip -n | sha256sum
+```
+
+檢查[本版收據](../docs/evidence/v1)後按上文的收尾原則只回收本輪實驗。這裡的函式是 `workspace_lab`。上游允許 Reviewer 存取草稿時的舊腳本，不適用於本版審閱權限。

@@ -1,3 +1,5 @@
+// LaTeX Workspace · 2026-12-20 · Restore the author's PDF reading position.
+import { preference, remember } from './author-view.ts'
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import * as pdfjs from 'pdfjs-dist'
 import { EventBus, LinkTarget, PDFLinkService, PDFViewer } from 'pdfjs-dist/web/pdf_viewer.mjs'
@@ -30,7 +32,21 @@ export type PdfViewerHandle = {
   showPositions: (positions: PdfPosition[]) => void
 }
 
+type Position = { page: number; fraction: number; build: string }
+
+function readPosition(key?: string): Position | undefined {
+  if (!key) return
+  try {
+    const pos: Position | null = JSON.parse(preference(key) ?? 'null')
+    if (pos && Number.isSafeInteger(pos.page) && pos.page > 0 && Number.isFinite(pos.fraction) &&
+        pos.fraction >= -1 && pos.fraction <= 1 && typeof pos.build === 'string') return pos
+  } catch {
+    // Invalid browser data: start at the first page.
+  }
+}
+
 type Props = {
+  positionKey?: string
   url?: string
   /** A compile is running: show progress over the current PDF. */
   compiling?: boolean
@@ -38,7 +54,9 @@ type Props = {
   onSyncToCode?: (pos: { page: number; h: number; v: number }) => void
 }
 
-export const PdfViewer = forwardRef<PdfViewerHandle, Props>(function PdfViewer({ url, compiling, onSyncToCode }, ref) {
+export const PdfViewer = forwardRef<PdfViewerHandle, Props>(function PdfViewer({ url, compiling, onSyncToCode, positionKey }, ref) {
+  const position = useRef<Position | undefined>(undefined)
+  const build = useRef('')
   const container = useRef<HTMLDivElement>(null)
   const viewer = useRef<PDFViewer>(null)
   const links = useRef<PDFLinkService>(null)
@@ -59,19 +77,43 @@ export const PdfViewer = forwardRef<PdfViewerHandle, Props>(function PdfViewer({
     })
     linkService.setViewer(v)
     links.current = linkService
-    eventBus.on('pagesinit', () => {
-      v.currentScaleValue = 'page-width'
-    })
+    const scroller = container.current!
+    position.current = readPosition(positionKey)
     viewer.current = v
-    // Fit the width whenever the pane changes size (window or panel resize).
+    let ready = false
     let lastWidth = 0
-    const resizeObserver = new ResizeObserver(([entry]) => {
-      const width = Math.round(entry?.contentRect.width ?? 0)
-      // Hidden (e.g. while the history view is open): nothing to fit, and pdf.js can't scroll.
-      if (width === 0 || width === lastWidth) return
+    const fit = () => {
+      const width = scroller.clientWidth
+      if (!width || width === lastWidth || !ready) return
       lastWidth = width
-      if (v.pdfDocument) v.currentScaleValue = 'page-width'
+      const saved = position.current
+      v.currentScaleValue = 'page-width'
+      if (saved) {
+        // A new build can have fewer pages. Use the nearest available page as a reading aid.
+        const page = pageViewOf(v, Math.min(saved.page, v.pagesCount))?.div
+        if (page) scroller.scrollTop = page.offsetTop + page.offsetHeight * saved.fraction
+      }
+      v.update()
+    }
+    eventBus.on('pagesinit', () => {
+      ready = true
+      lastWidth = 0
+      fit()
     })
+    eventBus.on('pagesdestroy', () => { ready = false })
+    eventBus.on('updateviewarea', ({ location }: { location: { pageNumber: number } }) => {
+      if (!ready || !scroller.clientWidth || scroller.clientWidth !== lastWidth) return
+      const page = pageViewOf(v, location.pageNumber)?.div
+      if (page?.offsetHeight) {
+        const fraction = (scroller.scrollTop - page.offsetTop) / page.offsetHeight
+        position.current = { page: location.pageNumber, fraction, build: build.current }
+      }
+    })
+    const persist = () => {
+      if (positionKey && position.current) remember(positionKey, JSON.stringify(position.current))
+    }
+    window.addEventListener('pagehide', persist)
+    const resizeObserver = new ResizeObserver(fit)
     resizeObserver.observe(container.current!)
 
     const onDoubleClick = (e: MouseEvent) => {
@@ -91,18 +133,18 @@ export const PdfViewer = forwardRef<PdfViewerHandle, Props>(function PdfViewer({
     container.current!.addEventListener('dblclick', onDoubleClick)
     const el = container.current!
     return () => {
+      persist()
+      window.removeEventListener('pagehide', persist)
       resizeObserver.disconnect()
       el.removeEventListener('dblclick', onDoubleClick)
     }
-  }, [])
+  }, [positionKey])
 
   useEffect(() => {
     const v = viewer.current
     setFailed(null)
     if (!v || !url) return
     let cancelled = false
-    // Preserve the reading position across recompiles.
-    const scrollTop = container.current!.scrollTop
     const task = pdfjs.getDocument({
       url,
       // Needed for CJK and other non-embedded encodings; served by the Vite plugin / server.
@@ -117,15 +159,9 @@ export const PdfViewer = forwardRef<PdfViewerHandle, Props>(function PdfViewer({
         if (cancelled) return void task.destroy()
         const previous = loadingTask.current
         loadingTask.current = task
+        build.current = doc.fingerprints[0] ?? ''
         v.setDocument(doc)
         links.current?.setDocument(doc, null)
-        v.eventBus.on(
-          'pagesloaded',
-          () => {
-            container.current!.scrollTop = scrollTop
-          },
-          { once: true },
-        )
         void previous?.destroy()
       },
       // Not a PDF pdf.js can read (a broken or misnamed file): say so instead of a blank pane.

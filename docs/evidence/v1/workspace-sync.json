@@ -1,0 +1,9 @@
+{
+  "id": "TVwhgWRStNVW",
+  "realtime": true,
+  "confirmedDivergence": true,
+  "reconnectMs": 187,
+  "connections": 2,
+  "debouncedDiskExact": true,
+  "restored": true
+}

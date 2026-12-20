@@ -1,0 +1,52 @@
+[Unit]
+Description=LaTeX Workspace web and collaboration server
+PartOf=latex-workspace.target
+BindsTo=latex-workspace-net.service
+JoinsNamespaceOf=latex-workspace-net.service
+Requires=latex-workspace-postgres.service latex-workspace-valkey.service
+After=latex-workspace-net.service latex-workspace-postgres.service latex-workspace-valkey.service
+
+[Service]
+Type=exec
+User=lw-server
+Group=lw-server
+PrivateNetwork=yes
+PrivatePIDs=yes
+MountAPIVFS=yes
+RootDirectory=/opt/latex-workspace/rootfs/server
+WorkingDirectory=/app/apps/server
+BindReadOnlyPaths=/etc/latex-workspace/server.passwd:/etc/passwd
+BindPaths=/var/lib/latex-workspace/server:/data
+ReadWritePaths=+/data
+TemporaryFileSystem=/tmp:rw,nosuid,nodev,noexec,size=256M,mode=1777
+InaccessiblePaths=+/usr/local/bin/tailscaled +/usr/local/bin/cloudflared
+Environment=PATH=/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 HOME=/data
+Environment=NODE_ENV=production WEB_DIST=/app/apps/web/dist DATA_DIR=/data STORAGE=local
+Environment=HOST=127.0.0.1 PORT=3690 COLTEX_URL=https://latex.momonong.me COLTEX_LANG=zh-TW
+Environment=REDIS_URL=redis://127.0.0.1:6379 COMPILE_TIMEOUT=90
+Environment=TRUST_PROXY=loopback
+EnvironmentFile=/etc/latex-workspace/server.env
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+PrivateDevices=yes
+PrivateIPC=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectControlGroups=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictSUIDSGID=yes
+LockPersonality=yes
+LimitCORE=0
+UMask=0077
+MemoryMax=1600M
+CPUQuota=200%
+TasksMax=256
+ExecStart=/usr/local/bin/node src/index.ts
+Restart=on-failure
+RestartSec=5s
+StandardOutput=null
+StandardError=null

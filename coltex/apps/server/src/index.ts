@@ -1,3 +1,4 @@
+// LaTeX Workspace · 2026-12-20
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { DbCredentialStore, SecretBox } from './ai/credentials.ts'
@@ -41,6 +42,12 @@ import { createStore, storageLocation } from './storage/index.ts'
 
 const db = createDb(config.databaseUrl)
 await runMigrations(db)
+// Single-server deployment. An interrupted write may already have reached Yjs.
+// Never repeat it. Leave the immutable edition and audit history for the owner.
+await db.$client.query(`UPDATE workspace_notes SET data = data || jsonb_build_object(
+    'state', 'check', 'events', (data->'events') || jsonb_build_array(jsonb_build_object(
+      'actor', '', 'name', 'LaTeX Workspace', 'at', CURRENT_TIMESTAMP, 'action', 'interrupted')))
+    WHERE data->>'state' = 'applying'`)
 
 const store = await createStore(config)
 const snapshots = new SnapshotService(config.historyDir, store)
@@ -126,7 +133,7 @@ const aiSessions = new AiSessionManager({ ai, store, queue, collab, history, pro
 const templates = new TemplateService(db, store, collab)
 const app = await buildApp(
   { db, auth, accounts, projects, store, queue, collab, ai, aiSessions, skills, skillChats, history, review: new ReviewService({ db, collab, history, notifications }), convert: new ConvertService({ store, collab, projects, history, queue, templates }), word: new WordExport({ store, collab, queue, outputsDir: config.outputsDir }), groups: new GroupService(db, notifications, { closeUser: (projectId, userId) => collab.closeUser(projectId, userId) }), notifications, monitor, backup, references, gitBridge, templates, linkedFiles, builds, network, signIns, places },
-  { handleUpgrade: (req, socket, head) => collab.handleUpgrade(req, socket, head) },
+  { logger: false, handleUpgrade: (req, socket, head) => collab.handleUpgrade(req, socket, head) },
 )
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
@@ -146,9 +153,6 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 
 await app.listen({ port: config.port, host: config.host })
 
-// The built-in Tailscale, if it's turned on. `cli.ts tailscale` changes the setting and sends SIGUSR2.
-await network.apply().catch(err => app.log.error(err, 'tailscale'))
-process.on('SIGUSR2', () => void network.apply().catch(err => app.log.error(err, 'tailscale')))
 await fs.mkdir(config.cacheDir, { recursive: true })
 // Builds run as users of their projects' own in the compiler: the sources are closed to them
 // (the compiler's worker copies them), the outputs only passable (each project's is shared

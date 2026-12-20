@@ -1,0 +1,193 @@
+/* LaTeX Workspace · 2026-12-20 · The paper stays white in either app theme. */
+.proof-pdf {
+  --pdf-ink: #263b35;
+  --pdf-secondary: #53665f;
+  --pdf-accent: #106556;
+  --pdf-tint: #e2f3ed;
+  --pdf-paper: #fff;
+  --pdf-ground: #eef2f0;
+  --pdf-line: #d7e1dd;
+  --pdf-wash: rgb(16 101 86 / 16%);
+  container: proof-reader / inline-size;
+  color-scheme: light;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+  min-width: 0;
+  background: var(--pdf-ground);
+  color: var(--pdf-ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.proof-pdf-tools,
+.proof-pdf-tools > div,
+.proof-pdf-tools button,
+.proof-pdf-state {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+}
+
+.proof-pdf-tools {
+  flex-wrap: wrap;
+  padding: 6px 8px;
+  gap: 4px 16px;
+  background: var(--pdf-paper);
+  border-bottom: 1px solid var(--pdf-line);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.proof-pdf-tools button,
+.proof-pdf-tools input,
+.proof-pdf-state button {
+  box-sizing: border-box;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: inherit;
+  font: inherit;
+  min-width: 32px;
+  min-height: 32px;
+  margin: 0;
+  padding: 0 6px;
+  text-align: center;
+}
+
+.proof-pdf-tools input {
+  width: 4.5ch;
+  padding: 0 2px;
+  border-color: var(--pdf-line);
+}
+
+.proof-pdf-tools > div > span {
+  color: var(--pdf-secondary);
+  white-space: nowrap;
+}
+
+.proof-pdf-tools button,
+.proof-pdf-state button {
+  cursor: pointer;
+  touch-action: manipulation;
+  white-space: nowrap;
+}
+
+.proof-pdf-tools svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.8;
+}
+
+.proof-pdf-tools button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.proof-pdf-tools button:enabled:hover,
+.proof-pdf-state button:hover {
+  background: var(--pdf-ground);
+}
+
+.proof-pdf-tools button:active:not(:disabled),
+.proof-pdf-tools button[aria-pressed='true'],
+.proof-pdf-tools button.proof-pdf-action,
+.proof-pdf-state button {
+  background: var(--pdf-tint);
+  color: var(--pdf-accent);
+  border-color: currentColor;
+}
+
+.proof-pdf-tools :focus-visible,
+.proof-pdf-state button:focus-visible,
+.proof-pdf-scroll:focus-visible {
+  outline: 2px solid var(--pdf-accent);
+  outline-offset: -2px;
+}
+
+.proof-pdf-hint {
+  padding: 6px 12px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--pdf-accent);
+  background: var(--pdf-tint);
+}
+
+.proof-pdf-body {
+  flex: 1;
+  position: relative;
+  min-height: 0;
+}
+
+.proof-pdf-scroll,
+.proof-pdf-state {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.proof-pdf-state {
+  background: var(--pdf-ground);
+  gap: 12px;
+}
+
+.proof-pdf .proof-pdf-scroll .pdfViewer .page {
+  background-color: var(--pdf-paper);
+  margin: 12px auto;
+  outline: 1px solid var(--pdf-line);
+  box-shadow: none;
+  border: none;
+}
+
+/* Allow page panning and native text handles everywhere except the region tool. */
+.proof-pdf-scroll[data-drawing='true'] .page {
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+.proof-pdf-scroll[data-drawing='true'] .page * {
+  pointer-events: none;
+  user-select: none;
+}
+
+.proof-pdf-overlay,
+.proof-pdf-mark {
+  position: absolute;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.proof-pdf-mark {
+  background: var(--pdf-wash);
+  border-bottom: 1px solid var(--pdf-accent);
+}
+
+.proof-pdf-mark[data-kind='region'] {
+  min-width: 4px;
+  min-height: 4px;
+  border: 2px solid var(--pdf-accent);
+}
+
+@container proof-reader (width < 500px) {
+  .proof-pdf-tools { gap: 4px; padding-inline: 2px; }
+  .proof-pdf-tools > div { gap: 0; }
+  .proof-pdf-tools button[aria-pressed] span,
+  .proof-pdf-tools .proof-pdf-action svg { display: none; }
+}
+
+@media (pointer: coarse) {
+  .proof-pdf-tools button,
+  .proof-pdf-tools input,
+  .proof-pdf-state button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .proof-pdf-tools input { font-size: 16px; }
+  .proof-pdf-tools { padding-block: 3px; }
+}

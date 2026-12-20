@@ -9,7 +9,6 @@
 import { spawnSync } from 'node:child_process'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
@@ -23,7 +22,9 @@ const stamp = path.join(target, '.version')
 
 if (fs.existsSync(stamp) && fs.readFileSync(stamp, 'utf8').trim() === VERSION) process.exit(0)
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'coltex-dictionaries-'))
+// LaTeX Workspace · 2026-12-20. Keep rename on one filesystem even with a tmpfs /tmp.
+fs.mkdirSync(path.dirname(target), { recursive: true })
+const tmp = fs.mkdtempSync(path.join(path.dirname(target), '.coltex-dictionaries-'))
 try {
   const archive = path.join(tmp, 'dictionaries.tar.gz')
   console.log(`Downloading spell-check dictionaries ${VERSION} (about 60 MB)…`)
@@ -52,7 +53,6 @@ try {
   if (tar.status !== 0) throw new Error('tar failed to unpack the dictionaries')
   fs.writeFileSync(path.join(unpacked, '.version'), VERSION)
   fs.rmSync(target, { recursive: true, force: true })
-  fs.mkdirSync(path.dirname(target), { recursive: true })
   fs.renameSync(unpacked, target)
   console.log(`Spell-check dictionaries ready in ${path.relative(process.cwd(), target)}`)
 } finally {

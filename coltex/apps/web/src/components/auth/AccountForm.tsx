@@ -1,3 +1,4 @@
+// LaTeX Workspace · 2026-12-20 · Account and invitation interface.
 import { useState, type FormEvent } from 'react'
 import { ArrowRight, Mail, User } from 'lucide-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -90,7 +91,7 @@ export function AccountForm({
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
-        <Button type="submit" size="lg" disabled={busy} className="h-10 w-full shadow-md shadow-primary/25">
+        <Button type="submit" size="lg" disabled={busy} className="h-10 w-full">
           {busy ? <Spinner /> : null} {submitLabel} {!busy && <ArrowRight />}
         </Button>
       </FieldGroup>

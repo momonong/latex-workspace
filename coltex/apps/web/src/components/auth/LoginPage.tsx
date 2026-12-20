@@ -1,3 +1,4 @@
+// LaTeX Workspace · 2026-12-20 · Account and invitation interface.
 import { useState, type FormEvent } from 'react'
 import { ArrowRight, Mail } from 'lucide-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -25,7 +26,7 @@ async function solve(challenge: SignInChallenge): Promise<string | null> {
 
 export function LoginPage({ onSignedIn }: { onSignedIn: () => void }) {
   return (
-    <AuthLayout title={t('Welcome back')} subtitle={t('Sign in to your ColTex workspace.')}>
+    <AuthLayout title={t('Sign in to {name}', { name: 'LaTeX Workspace' })}>
       <LoginForm onSignedIn={onSignedIn} hint={t('No account? Ask an administrator for an invitation link.')} />
     </AuthLayout>
   )
@@ -93,10 +94,10 @@ export function LoginForm({ onSignedIn, hint, submitLabel }: { onSignedIn: () =>
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
-          <Button type="submit" size="lg" disabled={busy} className="h-10 w-full shadow-md shadow-primary/25">
+          <Button type="submit" size="lg" disabled={busy} className="h-10 w-full">
             {busy ? <Spinner /> : null} {submitLabel ?? t('Sign in')} {!busy && <ArrowRight />}
           </Button>
-          {hint && <p className="text-center text-xs text-muted-foreground">{hint}</p>}
+          {hint && <p className="text-center text-xs leading-5 text-muted-foreground">{hint}</p>}
         </FieldGroup>
       </form>
   )

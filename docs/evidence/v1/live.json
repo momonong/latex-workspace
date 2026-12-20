@@ -1,0 +1,25 @@
+{
+  "events": [
+    "TLS login form",
+    "Secure session",
+    "Invitation form and review help, no invitation sent",
+    "Synthetic manuscript upload",
+    "Sharing defaults to reviewer",
+    "Two live WSS connections and bidirectional edits",
+    "PDF preview, recompile and bidirectional SyncTeX",
+    "Review edition, reloaded comment and byte-exact submission ZIP"
+  ],
+  "errors": [],
+  "wsConnections": 2,
+  "receiving": 48,
+  "workerMs": 585,
+  "synctex": [
+    7,
+    1,
+    7
+  ],
+  "pdfBytes": 46284,
+  "passed": true,
+  "removed": true,
+  "signOut": true
+}

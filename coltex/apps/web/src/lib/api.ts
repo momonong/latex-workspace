@@ -1,3 +1,4 @@
+// LaTeX Workspace · 2026-12-20
 import type {
   AiConversation,
   AiSaveProposedSkill,
@@ -123,7 +124,7 @@ async function base64(file: Blob): Promise<string> {
   return btoa(binary)
 }
 
-async function request<T>(url: string, init?: RequestInit): Promise<T> {
+export async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init)
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))

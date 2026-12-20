@@ -1,3 +1,4 @@
+// LaTeX Workspace · 2026-12-20
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
@@ -13,14 +14,12 @@ import {
   Info,
   LayoutTemplate,
   Plus,
-  Sparkles,
   Trash2,
   TriangleAlert,
   UserRound,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { BuildSummary, ConvertAffiliation, ConvertAnalysis, ConvertAuthor, ConvertInto, ConvertMetadata, ConvertOptions, ConvertReport, ConvertTarget, ProjectSummary, TemplateInfo } from '@coltex/shared'
-import { useAiStatus } from '../lib/ai.ts'
 import { api } from '../lib/api.ts'
 import { inSentence, intlLocale, plural, t, tk, translateServerMessage } from '../lib/i18n.ts'
 import { navigate } from '../lib/router.ts'
@@ -596,7 +595,6 @@ const STATUS: Record<NonNullable<ConvertReport['build']>['status'], string> = {
 }
 
 function ResultStep({ report, label, options, sourceClass, onClose }: { report?: ConvertReport; label: string; options: ConvertOptions; sourceClass: string; onClose: () => void }) {
-  const { status: ai } = useAiStatus()
   if (!report) {
     return (
       <div className="flex flex-col items-center gap-3 py-16 text-sm text-muted-foreground">
@@ -611,38 +609,6 @@ function ResultStep({ report, label, options, sourceClass, onClose }: { report?:
   const problems = !b || b.status !== 'success' || ROWS.slice(0, 3).some(([k]) => worse(k))
   const warnings = report.notes.filter(n => n.level === 'warning')
   const infos = report.notes.filter(n => n.level === 'info')
-
-  const fixWithAi = () => {
-    // The prompt is the user's first chat message, so it follows the interface language.
-    const counts = b
-      ? t('{errors} error(s), {refs} undefined reference(s) and {cites} undefined citation(s)', {
-          errors: b.errors,
-          refs: b.undefinedReferences,
-          cites: b.undefinedCitations,
-        })
-      : t('a failed build')
-    const vars = { source: sourceClass, template: label || report.target, counts }
-    const prompt = [
-      base
-        ? t('ColTex converted this project from {source} to the {template} template. The build now has {counts} (the original had {errors}, {refs} and {cites}).', {
-            ...vars,
-            errors: base.errors,
-            refs: base.undefinedReferences,
-            cites: base.undefinedCitations,
-          })
-        : t('ColTex converted this project from {source} to the {template} template. The build now has {counts}.', vars),
-      t('Use the template-conversion Skill: first confirm with me which journal or conference this is for and wait for my answer, then fix the build and bring the paper in line with its requirements. Do not change the paper’s wording or content.'),
-      options.journal || options.venue?.name ? t('The paper is to be submitted to {venue}.', { venue: options.journal || options.venue?.name || '' }) : '',
-      warnings.length ? `${t('Things the converter flagged:')}\n${warnings.map(w => `- ${translateServerMessage(w.text)}`).join('\n')}` : '',
-    ]
-      .filter(Boolean)
-      .join('\n\n')
-    try {
-      sessionStorage.setItem(AI_START_KEY(report.projectId), JSON.stringify({ text: prompt, skill: CONVERSION_SKILL }))
-    } catch {}
-    onClose()
-    navigate(`/project/${report.projectId}`)
-  }
 
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-5">
@@ -706,23 +672,10 @@ function ResultStep({ report, label, options, sourceClass, onClose }: { report?:
         </div>
       )}
 
-      {/* Why the AI hand-off below can't be used (no provider connected, or no model allowed). */}
-      {(problems || warnings.length > 0) && ai && !ai.available && (
-        <p className="flex items-start gap-2 rounded-md bg-muted/50 px-2.5 py-1.5 text-xs text-muted-foreground">
-          <Sparkles className="mt-0.5 size-3.5 shrink-0" />
-          {ai.reason ? translateServerMessage(ai.reason) : t('The AI agent is not available.')}
-        </p>
-      )}
-
       <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
         <Button variant="outline" onClick={onClose}>
           {t('Close')}
         </Button>
-        {(problems || warnings.length > 0) && (
-          <Button variant="outline" onClick={fixWithAi} disabled={!ai?.available} className="border-primary/40 text-primary">
-            <Sparkles /> {t('Open and fix with AI')}
-          </Button>
-        )}
         <Button
           onClick={() => {
             onClose()

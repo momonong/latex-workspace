@@ -1,0 +1,124 @@
+/* LaTeX Workspace · 2026-12-20 · One form column and one typeset specimen. */
+.lw-auth {
+  --lw-ink: #162f2b;
+  --lw-green: #106556;
+  --lw-edge: #d7e1dd;
+  --lw-ground: #eff4f2;
+  --lw-paper: #fff;
+  --lw-serif: Georgia, 'Times New Roman', 'Noto Serif TC', serif;
+  --primary: var(--lw-green);
+  --primary-foreground: white;
+  --ring: var(--lw-green);
+  --muted-foreground: #536660;
+  --input: #a1b4ae;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 0 clamp(24px, 5vw, 96px);
+  background: var(--lw-ground);
+  color: var(--lw-ink);
+}
+.dark .lw-auth {
+  --lw-ink: #edf7f4;
+  --lw-ground: #17201e;
+  --muted-foreground: #b6c6c0;
+  --ring: #7edbbc;
+  --input: #748b83;
+}
+.lw-auth > header, .lw-auth > footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: clamp(64px, 9vh, 88px);
+}
+.lw-auth > header img { width: 34px; }
+.lw-auth > header .font-serif { font-family: var(--lw-serif); font-size: 1.5rem; }
+.lw-auth > main {
+  /* The form and specimen share the remaining space in a 5:7 ratio. */
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(32px, 6vw, 120px);
+  align-items: center;
+  flex: 1;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px 0;
+}
+.lw-auth-form { width: 100%; max-width: 385px; justify-self: center; }
+.lw-auth-form h1 { font-size: clamp(1.5rem, 2.2vw, 1.875rem); font-weight: 600; line-height: 1.22; letter-spacing: -.035em; text-wrap: balance; }
+.lw-auth-form [data-slot="field-group"] { gap: 18px; }
+.lw-auth-form [data-slot="field"] { gap: 8px; }
+.lw-auth-form [data-slot="input-group"] { height: 46px; border-radius: 8px; }
+.lw-auth-form [data-slot="input-group"]:focus-within { outline: 2px solid var(--ring); outline-offset: 1px; box-shadow: none; }
+.lw-auth-form input { font-size: 1rem; }
+.lw-auth-form input::placeholder { color: var(--muted-foreground); }
+.lw-auth-form button[type="submit"] { height: 46px; margin-top: 4px; border-radius: 8px; font-weight: 550; }
+.lw-auth-form button[type="submit"]:hover { background: #094c40; }
+.lw-auth-form button[type="submit"]:disabled { opacity: .8; }
+.lw-auth-form button:not(:disabled), .lw-auth > header button { cursor: pointer; }
+.lw-auth-form [data-align="inline-end"] { padding-right: 0; }
+.lw-auth-form [data-align="inline-end"] button { width: 44px; height: 44px; }
+.lw-auth-form [data-slot="input-group-addon"] { color: var(--muted-foreground); }
+.lw-auth-form .text-emerald-600 { color: var(--lw-green); }
+.lw-auth-form .text-amber-600 { color: #885000; }
+.dark .lw-auth-form .text-amber-600 { color: #ffc75a; }
+.dark .lw-auth-form .text-emerald-600 { color: var(--ring); }
+.lw-specimen {
+  justify-self: center;
+  width: 100%;
+  max-width: 630px;
+  padding: clamp(28px, 3.4vw, 52px) clamp(32px, 4.2vw, 68px);
+  background: var(--lw-paper);
+  border: 1px solid var(--lw-edge);
+  border-radius: 16px;
+  color: #192725;
+  font: clamp(1rem, 1.33vw, 1.2rem)/1.52 var(--lw-serif);
+}
+.lw-folio {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 7px;
+  color: #50635e;
+  font-size: .83em;
+  border-bottom: 1px solid #95aaa3;
+}
+.lw-specimen h2 { font-size: 1.72em; font-weight: 500; line-height: 1.17; letter-spacing: -.03em; text-align: center; margin: 1.1em 0 .8em; }
+.lw-specimen > p { text-align: justify; }
+.lw-specimen del { color: #9c4339; background: #faecea; text-decoration-thickness: 1.5px; }
+.lw-specimen ins, .lw-specimen mark { color: var(--lw-green); background: #d9efe8; padding: 0 .1em; }
+.lw-specimen ins { text-underline-offset: .14em; }
+.lw-specimen mark { border-bottom: 2px solid #347d68; }
+.lw-equation { display: flex; gap: 1.2em; align-items: baseline; padding: 1.35em 0 1.6em; }
+.lw-equation > :first-child { margin-left: auto; }
+.lw-equation > :last-child { margin-left: auto; font-size: .85em; }
+.lw-plots { display: flex; justify-content: space-between; font-size: .8em; text-align: center; }
+.lw-plots div { width: 28%; }
+.lw-plots svg { display: block; width: 100%; aspect-ratio: 1; color: var(--lw-green); margin-bottom: 6px; }
+.lw-specimen figcaption { margin-top: .8em; text-align: center; font-size: .88em; }
+.lw-margin-note {
+  margin: 1.45em 0 0 auto;
+  padding-left: 14px;
+  border-left: 2px solid var(--lw-green);
+  width: fit-content;
+  font: .875rem/1.5 'Geist Variable', system-ui, sans-serif;
+}
+.lw-margin-note b { font-weight: 600; color: var(--lw-green); }
+.lw-margin-note ins { display: inline-block; margin-top: 5px; font: 1.15em var(--lw-serif); }
+@media (max-width: 959px) {
+  .lw-auth { padding-inline: clamp(20px, 5vw, 48px); }
+  .lw-auth > main { grid-template-columns: 1fr; }
+  .lw-specimen { display: none; }
+  .lw-auth > footer { justify-content: center; padding-bottom: env(safe-area-inset-bottom); }
+  .lw-auth > header .font-serif { font-size: 1.28rem; }
+  .lw-auth > header img { width: 28px; }
+  .lw-auth-form button[type="button"]:not([role="checkbox"]) { min-height: 44px; }
+}
+@media (min-width: 960px) and (max-height: 810px) {
+  .lw-auth > main { padding-block: 8px; }
+  .lw-specimen { padding-block: 24px; font-size: 1rem; }
+  .lw-specimen h2 { margin: .75em 0; }
+  .lw-equation { padding: 1.15em 0; }
+  .lw-plots div { max-width: 112px; }
+  .lw-margin-note { margin-top: 1em; }
+}

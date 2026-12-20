@@ -1,0 +1,57 @@
+[Unit]
+Description=LaTeX Workspace isolated TeX compiler
+PartOf=latex-workspace.target
+BindsTo=latex-workspace-net.service
+Requires=latex-workspace-valkey.service
+After=latex-workspace-net.service latex-workspace-valkey.service
+
+[Service]
+Type=exec
+PrivateNetwork=yes
+PrivatePIDs=yes
+MountAPIVFS=yes
+RootDirectory=/opt/latex-workspace/rootfs/compiler
+WorkingDirectory=/app/services/compiler
+BindReadOnlyPaths=/var/lib/latex-workspace/server/projects:/data/projects
+BindReadOnlyPaths=/var/lib/latex-workspace/queue:/run/lwq
+BindPaths=/var/lib/latex-workspace/server/outputs:/data/outputs
+BindPaths=/var/lib/latex-workspace/work:/work
+ReadWritePaths=+/data/outputs +/work
+TemporaryFileSystem=/tmp:rw,nosuid,nodev,noexec,size=256M,mode=1777
+TemporaryFileSystem=/opt/biber-par:ro,nosuid,nodev,noexec,size=1M,mode=0755
+Environment=NODE_ENV=production DATA_DIR=/data WORK_DIR=/work COLTEX_EDITION=standard
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Environment=LANG=C.UTF-8 LC_ALL=C.UTF-8 TEXLIVE_INSTALL_NO_CONTEXT_CACHE=1 NOPERLDOC=1
+Environment=VALKEY_SOCKET=/run/lwq/jobs.sock COMPILE_TIMEOUT=90 COMPILE_CONCURRENCY=1
+EnvironmentFile=/etc/latex-workspace/compiler.env
+# The system manager's default identity preserves the worker's bounded SETUID.
+# On CJScope 259 an explicit User=root lost SETUID with NoNewPrivileges.
+# The worker drops identity and capabilities for every project command.
+CapabilityBoundingSet=CAP_SETUID CAP_SETGID CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER CAP_KILL
+NoNewPrivileges=yes
+PrivateDevices=yes
+PrivateIPC=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectControlGroups=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+SystemCallArchitectures=native
+SystemCallFilter=~@mount @reboot @swap @raw-io @debug @obsolete
+LockPersonality=yes
+LimitCORE=0
+MemoryMax=3G
+MemorySwapMax=0
+CPUQuota=200%
+TasksMax=512
+ExecStart=/usr/local/bin/tini -- /usr/local/bin/node src/worker.ts
+Restart=on-failure
+RestartSec=5s
+StandardOutput=null
+StandardError=null

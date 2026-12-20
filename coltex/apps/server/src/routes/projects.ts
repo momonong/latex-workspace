@@ -1,3 +1,4 @@
+// LaTeX Workspace · 2026-12-20. Isolated editions and author-only draft access.
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 import {
@@ -130,7 +131,7 @@ export const projectRoutes: FastifyPluginAsyncZod<Deps> = async (app, { projects
   app.delete('/projects/:id/members/:userId', { schema: { params: MemberParams } }, async (req, reply) => {
     const me = requireUser(req)
     // Owners can remove anyone; members can remove themselves (leave the project).
-    await projects.requireAccess(req.params.id, me.id, req.params.userId === me.id ? 'viewer' : 'owner')
+    await projects.requireMembership(req.params.id, me.id, req.params.userId === me.id ? 'viewer' : 'owner')
     await projects.removeMember(req.params.id, req.params.userId)
     collab.closeUser(req.params.id, req.params.userId)
     await notifications.forgetProject(req.params.id, req.params.userId)

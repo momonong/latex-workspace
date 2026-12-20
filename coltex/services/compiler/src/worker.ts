@@ -173,7 +173,10 @@ async function build(job: CompileJob, workDir: string, outDir: string, started: 
 
 await prepare(config)
 
-const connection = new Redis(config.redisUrl, { maxRetriesPerRequest: null })
+// LaTeX Workspace · 2026-12-20. The production compiler can only open UNIX sockets.
+const connection = process.env.VALKEY_SOCKET
+  ? new Redis({ path: process.env.VALKEY_SOCKET, password: process.env.VALKEY_PASSWORD, maxRetriesPerRequest: null })
+  : new Redis(config.redisUrl, { maxRetriesPerRequest: null })
 
 const slots = new Slots(config.concurrency)
 

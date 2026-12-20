@@ -1,3 +1,4 @@
+// LaTeX Workspace · 2026-12-20. Isolated editions and author-only draft access.
 import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
 import { customAlphabet } from 'nanoid'
 import type { EngineSetting, ProjectMember, ProjectMeta, ProjectRole, ProjectSummary } from '@coltex/shared'
@@ -125,6 +126,11 @@ export class ProjectService {
    * member of are reported as missing, so their existence is not leaked.
    */
   async requireAccess(projectId: string, userId: string, minRole: ProjectRole): Promise<{ project: ProjectMeta; role: ProjectRole }> {
+    // All existing source, history, compile, Git and collaboration callers use this gate.
+    return this.requireMembership(projectId, userId, RANK[minRole] < RANK.editor ? 'editor' : minRole)
+  }
+
+  async requireMembership(projectId: string, userId: string, minRole: ProjectRole = 'viewer') {
     const [row] = await this.db
       .select({ project: projects, role: projectMembers.role })
       .from(projects)

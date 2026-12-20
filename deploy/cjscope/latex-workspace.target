@@ -1,0 +1,7 @@
+[Unit]
+Description=LaTeX Workspace on CJScope
+AssertPathExists=/etc/latex-workspace/ready
+Requires=latex-workspace-server.service latex-workspace-compiler.service latex-workspace.socket
+
+[Install]
+WantedBy=multi-user.target

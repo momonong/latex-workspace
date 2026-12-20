@@ -1,3 +1,4 @@
+// LaTeX Workspace · 2026-12-20 · Responsive author formatting toolbar.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { EditorView } from '@codemirror/view'
 import {
@@ -12,7 +13,6 @@ import {
   Link2,
   List,
   ListOrdered,
-  MessageSquarePlus,
   MoreHorizontal,
   Redo2,
   Sigma,
@@ -23,7 +23,6 @@ import {
 } from 'lucide-react'
 import { yUndoManagerKeymap } from 'y-codemirror.next'
 import {
-  addComment,
   findCurrentSectionHeadingLevel,
   indentDecrease,
   indentIncrease,
@@ -41,6 +40,7 @@ import {
   wrapInHref,
   wrapInInlineMath,
 } from '@coltex/latex-language'
+import { switchWithArrows } from './author-view.ts'
 import { useEditorSettings } from '../lib/editor-settings.ts'
 import { t, tk } from '../lib/i18n.ts'
 import { formatKeys, isMac } from '../lib/platform.ts'
@@ -67,33 +67,31 @@ const mod = (key: string) => (isMac ? `⌘${key}` : `Ctrl+${key}`)
 /**
  * Button groups move into the "more" menu one by one, last group first, when
  * the toolbar is too narrow for them (as Overleaf's toolbar does), instead of
- * being cut off. Their widths are known: 32 px buttons, 2 px gaps, 9 px dividers.
+ * being cut off. Touch and mouse targets use different sizes in author.css.
  */
-const BUTTON = 34
 const DIVIDER = 11
 type Group = 'heading' | 'format' | 'maths' | 'insert' | 'lists'
 const GROUP_ORDER: Group[] = ['heading', 'format', 'maths', 'insert', 'lists']
 
-/** The toolbar's width, and the width of its parts that vary (mode switch, trailing buttons). */
+/** Measure the available space after the mode, undo and redo controls. */
 function useFit() {
   const ref = useRef<HTMLDivElement>(null)
   const fixedRef = useRef<HTMLDivElement>(null)
-  const trailingRef = useRef<HTMLDivElement>(null)
-  const [size, setSize] = useState({ width: Infinity, fixed: 0, trailing: 0 })
+  const [size, setSize] = useState({ width: 0, fixed: 0, button: 34 })
   useEffect(() => {
     const el = ref.current
     if (!el) return
     const measure = () =>
       setSize({
-        width: el.clientWidth - 16,
+        width: el.clientWidth - 28,
         fixed: fixedRef.current?.offsetWidth ?? 0,
-        trailing: trailingRef.current?.offsetWidth ?? 0,
+        button: (fixedRef.current?.querySelector<HTMLElement>('button:not([role=radio])')?.offsetWidth ?? 32) + 2,
       })
     const observer = new ResizeObserver(measure)
-    for (const node of [el, fixedRef.current, trailingRef.current]) if (node) observer.observe(node)
+    for (const node of [el, fixedRef.current]) if (node) observer.observe(node)
     return () => observer.disconnect()
   }, [])
-  return { ref, fixedRef, trailingRef, size }
+  return { ref, fixedRef, size }
 }
 
 const undo = yUndoManagerKeymap.find(k => k.key === 'Mod-z')!.run!
@@ -120,25 +118,20 @@ export function EditorToolbar({
   editor,
   latex,
   editable,
-  canComment,
   symbolsOpen,
   onToggleSymbols,
   visual,
   onVisualChange,
-  trailing,
 }: {
   editor: CodeEditorHandle | null
   /** LaTeX formatting buttons only make sense in .tex files. */
   latex: boolean
   /** Read-only members get the code/visual switch and search only. */
   editable: boolean
-  canComment: boolean
   symbolsOpen: boolean
   onToggleSymbols: () => void
   visual: boolean
   onVisualChange: (visual: boolean) => void
-  /** Shown at the end, e.g. Recompile while the PDF is in a window of its own. */
-  trailing?: ReactNode
 }) {
   // Shortcut hints follow the person's own keys (lib/shortcuts.ts).
   const { shortcuts } = useEditorSettings()
@@ -161,20 +154,21 @@ export function EditorToolbar({
   const heading = state && latex ? findCurrentSectionHeadingLevel(state) : null
   const listDepth = state && latex ? minimumListDepthForSelection(state) : 0
   const currentLevel = LEVELS.find(l => l.level === heading?.level)
-  const { ref, fixedRef, trailingRef, size } = useFit()
+  const { ref, fixedRef, size } = useFit()
+  const button = size.button
   const groupWidth: Record<Group, number> = {
     heading: 128 + DIVIDER,
-    format: 2 * BUTTON + DIVIDER,
-    maths: 46 + BUTTON + DIVIDER,
-    insert: (canComment ? 6 : 5) * BUTTON + DIVIDER,
-    lists: (listDepth >= 1 ? 4 : 2) * BUTTON + DIVIDER,
+    format: 2 * button + DIVIDER,
+    maths: 58 + button + DIVIDER,
+    insert: 5 * button + DIVIDER,
+    lists: (listDepth >= 1 ? 4 : 2) * button + DIVIDER,
   }
   // Everything fits, or the groups that fit in order with room left for the "more" button.
-  const room = size.width - size.fixed - size.trailing
+  const room = size.width - size.fixed
   const shown = new Set<Group>()
   if (GROUP_ORDER.reduce((sum, g) => sum + groupWidth[g], 0) <= room) GROUP_ORDER.forEach(g => shown.add(g))
   else {
-    let left = room - BUTTON - 4
+    let left = room - button - 4
     for (const g of GROUP_ORDER) {
       if (left < groupWidth[g]) break
       left -= groupWidth[g]
@@ -204,7 +198,7 @@ export function EditorToolbar({
   )
 
   return (
-    <div ref={ref} className="flex h-11 shrink-0 items-center gap-0.5 overflow-hidden border-b bg-card px-2 [&_svg]:size-[18px]" role="toolbar" aria-label={t('Editor toolbar')}>
+    <div ref={ref} className="author-format flex min-w-0 flex-1 items-center gap-0.5 px-2 [&_svg]:size-[18px]" role="toolbar" aria-label={t('Editor toolbar')}>
       <div ref={fixedRef} className="flex shrink-0 items-center gap-0.5">
         {latex && <ModeSwitch visual={visual} onChange={onVisualChange} />}
         {latex && editable && <Divider />}
@@ -289,15 +283,6 @@ export function EditorToolbar({
               <ToolButton label={t('Insert citation')} onClick={run(insertCite)} disabled={!view}>
                 <BookMarked />
               </ToolButton>
-              {canComment && (
-                <ToolButton
-                  label={t('Add comment')}
-                  onClick={() => addComment()}
-                  disabled={!state || state.selection.main.empty}
-                >
-                  <MessageSquarePlus />
-                </ToolButton>
-              )}
               <FigureButton disabled={!view} />
               <TableButton disabled={!view} onInsert={(cols, rows) => view && (insertTable(view, cols, rows), view.focus())} />
             </>
@@ -380,11 +365,6 @@ export function EditorToolbar({
                     <DropdownMenuItem onSelect={run(insertCite)}>
                       <BookMarked /> {t('Insert citation')}
                     </DropdownMenuItem>
-                    {canComment && (
-                      <DropdownMenuItem disabled={!state || state.selection.main.empty} onSelect={() => addComment()}>
-                        <MessageSquarePlus /> {t('Add comment')}
-                      </DropdownMenuItem>
-                    )}
                     <DropdownMenuItem onSelect={() => openFigureModal('upload')}>
                       <Image /> {t('Upload figure')}
                     </DropdownMenuItem>
@@ -404,6 +384,16 @@ export function EditorToolbar({
                     <DropdownMenuItem onSelect={run(toggleNumberedList)}>
                       <ListOrdered /> {t('Numbered list')}
                     </DropdownMenuItem>
+                    {listDepth >= 1 && (
+                      <>
+                        <DropdownMenuItem onSelect={run(indentDecrease)} disabled={listDepth < 2}>
+                          <IndentDecrease /> {t('Decrease indent')}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={run(indentIncrease)}>
+                          <IndentIncrease /> {t('Increase indent')}
+                        </DropdownMenuItem>
+                      </>
+                    )}
                   </>
                 )}
               </DropdownMenuContent>
@@ -411,10 +401,6 @@ export function EditorToolbar({
           )}
         </>
       )}
-      <div className="ml-auto" />
-      <div ref={trailingRef} className="flex shrink-0 items-center gap-0.5">
-        {trailing}
-      </div>
     </div>
   )
 }
@@ -422,12 +408,13 @@ export function EditorToolbar({
 /** Overleaf's editor switch: the LaTeX source, or the visual (rich text) view of it. */
 function ModeSwitch({ visual, onChange }: { visual: boolean; onChange: (visual: boolean) => void }) {
   return (
-    <div className="flex h-8 shrink-0 items-center rounded-md bg-muted p-0.5 text-sm" role="radiogroup" aria-label={t('Editor mode')}>
+    <div className="flex h-8 shrink-0 items-center rounded-md bg-muted p-0.5 text-sm" role="radiogroup" onKeyDown={switchWithArrows} aria-label={t('Editor mode')}>
       {[false, true].map(v => (
         <button
           key={String(v)}
           type="button"
           role="radio"
+          tabIndex={visual === v ? 0 : -1}
           aria-checked={visual === v}
           onMouseDown={e => e.preventDefault()}
           onClick={() => onChange(v)}

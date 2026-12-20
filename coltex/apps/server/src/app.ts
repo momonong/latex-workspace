@@ -1,3 +1,4 @@
+// LaTeX Workspace · 2026-12-20. Isolated editions and author-only draft access.
 import fs from 'node:fs'
 import type { IncomingMessage } from 'node:http'
 import type { Duplex } from 'node:stream'
@@ -19,10 +20,8 @@ import { securityHeaders } from './security-headers.ts'
 import { accountRoutes } from './routes/accounts.ts'
 import { adminRoutes } from './routes/admin.ts'
 import { signInRoutes } from './routes/sign-ins.ts'
-import { networkRoutes } from './routes/network.ts'
 import { backupRoutes } from './routes/backup.ts'
-import { aiRoutes } from './routes/ai.ts'
-import { skillRoutes } from './routes/skills.ts'
+import { proofRoutes } from './proof/routes.ts'
 import { archiveRoutes } from './routes/archive.ts'
 import { chatRoutes } from './routes/chat.ts'
 import { compileRoutes } from './routes/compile.ts'
@@ -30,7 +29,6 @@ import { fileRoutes } from './routes/files.ts'
 import { historyRoutes } from './routes/history.ts'
 import { meRoutes } from './routes/me.ts'
 import { referenceRoutes } from './routes/references.ts'
-import { mcpRoutes } from './routes/mcp.ts'
 import { gitRoutes } from './routes/git.ts'
 import { templateRoutes } from './routes/templates.ts'
 import { linkedFileRoutes } from './routes/linked-files.ts'
@@ -101,8 +99,11 @@ export async function buildApp(
       await api.register(linkedFileRoutes, deps)
       await api.register(fileRoutes, deps)
       await api.register(compileRoutes, deps)
-      await api.register(aiRoutes, deps)
-      await api.register(skillRoutes, deps)
+      await api.register(proofRoutes, deps)
+      api.get('/ai/status', req => {
+        requireUser(req)
+        return { available: false, model: null, thinkingLevel: 'off', models: [], auto: { available: false, on: false, light: null, strong: null }, web: false }
+      })
       await api.register(historyRoutes, deps)
       await api.register(reviewRoutes, deps)
       await api.register(chatRoutes, deps)
@@ -110,11 +111,9 @@ export async function buildApp(
       await api.register(groupRoutes, deps)
       await api.register(adminRoutes, deps)
       await api.register(signInRoutes, deps)
-      await api.register(networkRoutes, deps)
       await api.register(backupRoutes, deps)
       await api.register(referenceRoutes, deps)
       await api.register(gitRoutes, deps)
-      await api.register(mcpRoutes, deps)
     },
     { prefix: '/api' },
   )

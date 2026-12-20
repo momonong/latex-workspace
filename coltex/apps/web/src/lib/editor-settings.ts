@@ -1,3 +1,4 @@
+// LaTeX Workspace · 2026-12-20 · Isolate author settings by account.
 import { useSyncExternalStore } from 'react'
 import { isEditorTheme, type EditorThemeId } from './editor-themes.ts'
 import { cleanShortcuts, type CustomShortcuts } from './shortcuts.ts'
@@ -41,16 +42,16 @@ export const DEFAULT_EDITOR_SETTINGS: EditorSettings = {
   shortcuts: {},
 }
 
-const KEY = 'coltex:editor'
+let key: string | undefined
 
 function oneOf<T extends string>(value: unknown, options: readonly T[], fallback: T): T {
   return options.includes(value as T) ? (value as T) : fallback
 }
 
-function load(): EditorSettings {
+function load(key: string): EditorSettings {
   const d = DEFAULT_EDITOR_SETTINGS
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Record<keyof EditorSettings, unknown>>
+    const saved = JSON.parse(localStorage.getItem(key) ?? '{}') as Partial<Record<keyof EditorSettings, unknown>>
     const bool = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback)
     return {
       fontSize: FONT_SIZES.includes(saved.fontSize as number) ? (saved.fontSize as number) : d.fontSize,
@@ -70,8 +71,17 @@ function load(): EditorSettings {
   }
 }
 
-let current = load()
+let current = DEFAULT_EDITOR_SETTINGS
 const listeners = new Set<() => void>()
+
+// There is one active editor per tab. Set the account before mounting a document.
+export function setEditorAccount(userId: string) {
+  const next = `latex:author:${userId}:settings`
+  if (key === next) return
+  key = next
+  current = load(key)
+  for (const listener of listeners) listener()
+}
 
 export function getEditorSettings() {
   return current
@@ -80,7 +90,7 @@ export function getEditorSettings() {
 export function updateEditorSettings(patch: Partial<EditorSettings>) {
   current = { ...current, ...patch }
   try {
-    localStorage.setItem(KEY, JSON.stringify(current))
+    if (key) localStorage.setItem(key, JSON.stringify(current))
   } catch {}
   for (const listener of listeners) listener()
 }

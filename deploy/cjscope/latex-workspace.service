@@ -1,0 +1,23 @@
+[Unit]
+Description=LaTeX Workspace loopback handoff
+PartOf=latex-workspace.target
+BindsTo=latex-workspace-net.service latex-workspace.socket
+JoinsNamespaceOf=latex-workspace-net.service
+Requires=latex-workspace-server.service
+After=latex-workspace-net.service latex-workspace-server.service latex-workspace.socket
+AssertPathExists=/etc/latex-workspace/ready
+
+[Service]
+Type=exec
+DynamicUser=yes
+PrivateNetwork=yes
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd 127.0.0.1:3690
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+MemoryMax=128M
+TasksMax=32

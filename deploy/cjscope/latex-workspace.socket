@@ -1,0 +1,8 @@
+[Unit]
+Description=LaTeX Workspace host loopback endpoint
+PartOf=latex-workspace.target
+AssertPathExists=/etc/latex-workspace/ready
+
+[Socket]
+ListenStream=127.0.0.1:18690
+Accept=no

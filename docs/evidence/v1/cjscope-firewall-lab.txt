@@ -1,0 +1,65 @@
+LAB|ok offline guest
+LAB|guest 7.0.0-48-generic
+LAB|ufw 0.36.2-9build1
+LAB|systemd 259.9-0ubuntu0.1
+LAB|openssh-server 1:10.2p1-2ubuntu3.8
+LAB|iptables 1.8.11-2ubuntu3
+LAB|nftables 1.1.6-1
+LAB|ok initial UFW inactive
+LAB|baseline
+LAB|ok client matrix 9 expectations, mismatches []
+LAB|ok loopback 18634
+LAB|ok SSH forward to 18634
+LAB|ok loopback 18690
+LAB|ok SSH forward to 18690
+LAB|ok outbound ICMP with return traffic
+LAB|ok IPv6 neighbor discovery and return traffic
+LAB|ok separate real SSH logins from HP and developer fixtures
+LAB|ok established SSH session intact
+LAB|candidate
+LAB|ok client matrix 11 expectations, mismatches []
+LAB|ok loopback 18634
+LAB|ok SSH forward to 18634
+LAB|ok loopback 18690
+LAB|ok SSH forward to 18690
+LAB|ok outbound ICMP with return traffic
+LAB|ok IPv6 neighbor discovery and return traffic
+LAB|ok separate real SSH logins from HP and developer fixtures
+LAB|ok established SSH session intact
+LAB|ok UFW enabled with policy
+LAB|changed config files ['user6.rules', 'ufw.conf', 'user.rules']
+LAB|sysctls affected ['net/ipv4/conf/all/accept_redirects', 'net/ipv4/conf/default/accept_redirects', 'net/ipv6/conf/all/accept_redirects', 'net/ipv6/conf/default/accept_redirects']
+LAB|ok rescue timer armed
+LAB|SSH disconnected without acknowledgement
+LAB|ok timer ran after disconnect
+LAB|ok initial UFW state recovered
+LAB|residual UFW file differences []
+LAB|ok original UFW files recovered exactly
+LAB|ok UFW sysctl values restored
+LAB|ok no residual blocking base policy
+LAB|remaining netfilter object counts 6 base chains 36 rules
+LAB|restored matrix
+LAB|ok client matrix 9 expectations, mismatches []
+LAB|ok loopback 18634
+LAB|ok SSH forward to 18634
+LAB|ok loopback 18690
+LAB|ok SSH forward to 18690
+LAB|ok outbound ICMP with return traffic
+LAB|ok IPv6 neighbor discovery and return traffic
+LAB|ok separate real SSH logins from HP and developer fixtures
+LAB|ok historical third source can connect again after rollback
+LAB|second application with explicit confirmation
+LAB|ok client matrix 11 expectations, mismatches []
+LAB|ok loopback 18634
+LAB|ok SSH forward to 18634
+LAB|ok loopback 18690
+LAB|ok SSH forward to 18690
+LAB|ok outbound ICMP with return traffic
+LAB|ok IPv6 neighbor discovery and return traffic
+LAB|ok separate real SSH logins from HP and developer fixtures
+LAB|ok active before cancellation
+LAB|ok confirmed policy survives original deadline
+LAB|ok new admin connections after confirmation
+LAB|ok disallowed sources remain blocked
+LAB|PASS suite
+LAB|guest_rc=0

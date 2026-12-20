@@ -1,10 +1,12 @@
+// LaTeX Workspace · 2026-12-20 · Explain the boundary between draft files and review copies.
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Crown, Ellipsis, Plus, UserMinus, UserPlus, Users } from 'lucide-react'
+import { Crown, Ellipsis, Link2, Plus, UserMinus, UserPlus, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import type { ProjectGroupShare, ProjectMember, ProjectRole, ShareRole } from '@coltex/shared'
+import { copyText } from '../lib/clipboard.ts'
 import { api } from '../lib/api.ts'
-import { inSentence, plural, t, tk } from '../lib/i18n.ts'
+import { getLocale, inSentence, plural, t, tk } from '../lib/i18n.ts'
 import { confirmDialog } from './confirm.tsx'
 import { Badge } from './ui/badge.tsx'
 import { Button } from './ui/button.tsx'
@@ -16,10 +18,16 @@ import { UserAvatar } from './user-avatar.tsx'
 
 // Translated at render with t().
 const ROLE_TEXT: Record<ProjectRole, string> = { owner: tk('Owner'), editor: tk('Can edit'), reviewer: tk('Can review'), viewer: tk('Can view') }
-const ROLE_HELP: Record<ShareRole, string> = {
-  editor: tk('Edit files and settings, accept or reject suggestions.'),
-  reviewer: tk('Comment, and suggest edits that are always tracked.'),
-  viewer: tk('Read, compile and comment.'),
+function roleHelp(role: ShareRole) {
+  const zh = getLocale() === 'zh-TW'
+  switch (role) {
+    case 'editor':
+      return zh ? '可共同編輯草稿及專案檔案。' : 'Can edit the working draft and project files.'
+    case 'reviewer':
+      return zh ? '只能檢視送審版、留言及提出修改建議。' : 'Can comment and suggest changes on review copies only.'
+    case 'viewer':
+      return zh ? '只能閱讀送審版 PDF。' : 'Can read the review PDF only.'
+  }
 }
 
 function RoleSelect({ value, onChange, size = 'default' }: { value: ShareRole; onChange: (r: ShareRole) => void; size?: 'sm' | 'default' }) {
@@ -62,7 +70,8 @@ export function ShareDialog({
   const [myGroups, setMyGroups] = useState<PickedGroup[]>([])
   const [text, setText] = useState('')
   const [group, setGroup] = useState<PickedGroup>()
-  const [role, setRole] = useState<ShareRole>('editor')
+  const [role, setRole] = useState<ShareRole>('reviewer')
+  const zh = getLocale() === 'zh-TW'
   const exclude = useMemo(() => new Set([...(members ?? []).map(m => m.userId), ...shares.map(s => s.groupId)]), [members, shares])
 
   const load = useCallback(async () => {
@@ -79,7 +88,12 @@ export function ShareDialog({
       )
   }, [open, canManage])
   useEffect(() => {
-    if (open) load().catch(e => toast.error((e as Error).message))
+    if (open) {
+      setRole('reviewer')
+      setText('')
+      setGroup(undefined)
+      load().catch(e => toast.error((e as Error).message))
+    }
   }, [load, open])
 
   const run = async (fn: () => Promise<unknown>, success?: string) => {
@@ -101,11 +115,15 @@ export function ShareDialog({
       if (await run(() => api.shareWithGroup(projectId, g.id, role), t('Shared with {group}', { group: g.name }))) {
         setText('')
         setGroup(undefined)
+        setRole('reviewer')
       }
       return
     }
     const address = text.trim()
-    if (await run(() => api.addMember(projectId, address, role), t('Added {email}', { email: address }))) setText('')
+    if (await run(() => api.addMember(projectId, address, role), t('Added {email}', { email: address }))) {
+      setText('')
+      setRole('reviewer')
+    }
   }
 
   const unshare = async (s: ProjectGroupShare) => {
@@ -233,44 +251,58 @@ export function ShareDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <UserPlus className="size-5 text-primary" /> {projectName ? t('Share “{name}”', { name: projectName }) : t('Share project')}
           </DialogTitle>
           {!canManage && <DialogDescription>{t('Only the owner can invite people or change access.')}</DialogDescription>}
+          {canManage && <DialogDescription>
+            {zh ? '請先讓共同作者以邀請連結註冊，再選擇專案權限。審閱連結只供已加入的成員使用。' :
+              'Invite collaborators to register first, then choose their access here. Only project members can open the review link.'}
+          </DialogDescription>}
         </DialogHeader>
 
         <div className="grid gap-3">
           {canManage && (
-            <form onSubmit={add} className="flex gap-2">
-              <PersonPicker
-                value={text}
-                onChange={v => {
-                  setText(v)
-                  if (group && v !== group.name) setGroup(undefined)
-                }}
-                onPick={p => {
-                  if (p.kind === 'group') {
-                    setGroup(p.group)
-                    setText(p.group.name)
-                  } else {
-                    setGroup(undefined)
-                    setText(p.user.email)
-                  }
-                }}
-                exclude={exclude}
-                groups={myGroups}
-                placeholder={myGroups.length ? t('Name or email of someone with an account, or a group') : t('Name or email of someone with an account')}
-              />
+            <form onSubmit={add} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2">
+              <div className="min-w-0 max-sm:col-span-3">
+                <PersonPicker
+                  value={text}
+                  onChange={v => {
+                    setText(v)
+                    if (group && v !== group.name) setGroup(undefined)
+                  }}
+                  onPick={p => {
+                    if (p.kind === 'group') {
+                      setGroup(p.group)
+                      setText(p.group.name)
+                    } else {
+                      setGroup(undefined)
+                      setText(p.user.email)
+                    }
+                  }}
+                  exclude={exclude}
+                  groups={myGroups}
+                  placeholder={myGroups.length ? t('Name or email of someone with an account, or a group') : t('Name or email of someone with an account')}
+                />
+              </div>
               <RoleSelect value={role} onChange={setRole} />
               <Button type="submit" size="icon" aria-label={t('Add')}>
                 <Plus />
               </Button>
+              <p className="col-span-3 text-sm text-muted-foreground" aria-live="polite">{roleHelp(role)}</p>
             </form>
           )}
           {groupList}
           {memberList}
+          <Button type="button" variant="outline" onClick={async () => {
+            const url = window.location.origin + '/#/proof/' + projectId
+            if (await copyText(url)) toast.success(zh ? '已複製審閱連結' : 'Review link copied')
+            else toast.error(zh ? '無法複製，請從送審頁複製網址。' : 'Copy the address from the review page.')
+          }}>
+            <Link2/>{zh ? '複製審閱連結' : 'Copy review link'}
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

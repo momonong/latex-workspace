@@ -1,0 +1,53 @@
+[Unit]
+Description=LaTeX Workspace PostgreSQL 18
+PartOf=latex-workspace.target
+BindsTo=latex-workspace-net.service
+JoinsNamespaceOf=latex-workspace-net.service
+After=latex-workspace-net.service
+
+[Service]
+Type=exec
+User=lw-postgres
+Group=lw-postgres
+PrivateNetwork=yes
+PrivatePIDs=yes
+MountAPIVFS=yes
+RootDirectory=/opt/latex-workspace/rootfs/postgres
+WorkingDirectory=/var/lib/postgresql
+BindPaths=/var/lib/latex-workspace/postgres:/var/lib/postgresql
+BindReadOnlyPaths=/etc/latex-workspace/postgres.passwd:/etc/passwd
+BindReadOnlyPaths=/etc/latex-workspace/init-db.sh:/etc/init-db.sh
+BindReadOnlyPaths=-/etc/latex-workspace/ready:/etc/lw-ready
+ReadWritePaths=+/var/lib/postgresql
+TemporaryFileSystem=/tmp:rw,nosuid,nodev,noexec,size=128M,mode=1777
+LoadCredential=init.sql:/etc/latex-workspace/init.sql
+Environment=PATH=/usr/local/bin:/usr/bin:/bin LANG=C HOME=/var/lib/postgresql
+Environment=PGDATA=/var/lib/postgresql/data PGHOST=/tmp PGUSER=postgres PGDATABASE=postgres
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+PrivateDevices=yes
+PrivateIPC=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectControlGroups=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictSUIDSGID=yes
+LockPersonality=yes
+LimitCORE=0
+UMask=0077
+MemoryMax=1536M
+TasksMax=128
+ExecStartPre=/bin/sh -eu /etc/init-db.sh
+ExecStart=/usr/local/bin/postgres -c listen_addresses=127.0.0.1 -c unix_socket_directories=/tmp -c max_connections=40
+ExecStartPost=/bin/sh -ec 'until pg_isready -q -h 127.0.0.1 -U coltex -d coltex; do sleep 1; done'
+TimeoutStartSec=120s
+KillSignal=SIGINT
+KillMode=mixed
+Restart=on-failure
+RestartSec=5s
+StandardOutput=null
+StandardError=null

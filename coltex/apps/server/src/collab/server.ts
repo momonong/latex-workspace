@@ -1,3 +1,4 @@
+// LaTeX Workspace · 2026-12-20. Compare before applying a single author-approved suggestion.
 import type { IncomingMessage } from 'node:http'
 import type { Duplex } from 'node:stream'
 import { Hocuspocus, type Document, type WebSocketLike } from '@hocuspocus/server'
@@ -41,6 +42,7 @@ function parseName(documentName: string): { projectId: string; docId: string } |
  * as an interface so tests (and future multi-instance setups) can swap it.
  */
 export interface CollabHooks {
+  patchProse?(projectId: string, docId: string, userId: string, expected: string, at: number, end: number, replacement: string): Promise<boolean>
   /** Write every open document of the project to disk now (before compile/export). */
   flushProject(projectId: string): Promise<void>
   /**
@@ -285,6 +287,35 @@ export class CollabServer implements CollabHooks {
       meta.set(key, ((meta.get(key) as number | undefined) ?? 0) + 1)
     })
     await connection.disconnect()
+  }
+
+// Open outside the project lock: Hocuspocus may flush on disconnect.
+  async patchProse(projectId: string, docId: string, userId: string, expected: string, at: number, end: number, replacement: string) {
+    const { docs, store, projects } = this.opts
+    const row = await docs.get(docId)
+    if (!row || row.projectId !== projectId) return false
+    const connection = await this.hocuspocus.openDirectConnection(`${projectId}/${docId}`, { userId } as Context)
+    try {
+      return await this.withLock(projectId, async () => {
+        const file = await docs.get(docId)
+        if (!file || file.path !== row.path) return false
+        const bytes = await store.readFile(projectId, file.path)
+        if (!bytes.equals(Buffer.from(expected))) return false
+        await projects.requireAccess(projectId,userId,'owner')
+        const doc = connection.document!
+        const text = doc.getText(TEXT_KEY)
+        // Compare and mutate synchronously. Never replace the document with a stale disk copy.
+        if (text.toString() !== expected) return false
+        doc.transact(() => {
+          text.delete(at,end-at)
+          text.insert(at,replacement)
+        }, SERVER_ORIGIN)
+        await this.persist(projectId,docId,doc)
+        return true
+      })
+    } finally {
+      await connection.disconnect()
+    }
   }
 
   async editDoc<T>(projectId: string, docId: string, userId: string, fn: (doc: Y.Doc) => T): Promise<T> {

@@ -1,7 +1,8 @@
+// LaTeX Workspace · 2026-12-20 · Site invitations are independent of project access.
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link2, MailPlus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import type { AiGroup, Invite, InviteRole } from '@coltex/shared'
+import type { Invite, InviteRole } from '@coltex/shared'
 import { confirmDialog } from '@/components/confirm'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -19,8 +20,6 @@ import type { SessionUser } from '@/lib/auth'
 import { t } from '@/lib/i18n'
 import { ROLE_NAME } from '@/lib/roles'
 
-const NO_GROUP = '__none__'
-
 function status(i: Invite): { label: string; variant: 'default' | 'secondary' | 'outline' | 'destructive' } {
   if (i.usedAt) return { label: t('Accepted'), variant: 'secondary' }
   if (new Date(i.expiresAt) < new Date()) return { label: t('Expired'), variant: 'outline' }
@@ -28,13 +27,7 @@ function status(i: Invite): { label: string; variant: 'default' | 'secondary' | 
 }
 
 export function AdminInvitesPage({ user }: { user: SessionUser }) {
-  // Admins invite members into their own team; admins and AI access are the system administrator's to give.
   const isAdmin = user.role === 'admin'
-  const [groups, setGroups] = useState<AiGroup[]>([])
-  const [aiGroup, setAiGroup] = useState(NO_GROUP)
-  useEffect(() => {
-    if (isAdmin) api.aiGroups().then(setGroups, () => setGroups([]))
-  }, [isAdmin])
   const [invites, setInvites] = useState<Invite[]>()
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<InviteRole>('user')
@@ -67,7 +60,7 @@ export function AdminInvitesPage({ user }: { user: SessionUser }) {
         email: email.trim() || undefined,
         role: isAdmin ? role : 'user',
         expiresInDays: Number(days),
-        aiGroupId: isAdmin && aiGroup !== NO_GROUP ? aiGroup : null,
+        aiGroupId: null,
       })
       setEmail('')
       const list = await load()
@@ -141,24 +134,6 @@ export function AdminInvitesPage({ user }: { user: SessionUser }) {
                     </Select>
                   </Field>
                 </div>
-                {isAdmin && (
-                  <Field>
-                    <FieldLabel>{t('AI group')}</FieldLabel>
-                    <Select value={aiGroup} onValueChange={setAiGroup}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={NO_GROUP}>{t('None (no AI agent)')}</SelectItem>
-                        {groups.map(g => (
-                          <SelectItem key={g.id} value={g.id}>
-                            {g.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                )}
                 <Button type="submit" disabled={busy}>
                   {busy ? <Spinner /> : <Link2 />} {t('Create link')}
                 </Button>

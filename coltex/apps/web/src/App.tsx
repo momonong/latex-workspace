@@ -1,3 +1,4 @@
+// LaTeX Workspace · 2026-12-20
 import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ConfirmHost } from '@/components/confirm'
 import { ConvertDialogHost } from '@/components/ConvertDialog'
@@ -14,9 +15,8 @@ import { isSettingsRoute } from '@/pages/settings/nav'
 import { AcceptInvitePage } from './components/auth/AcceptInvitePage.tsx'
 import { LoginPage } from './components/auth/LoginPage.tsx'
 import { SetupPage } from './components/auth/SetupPage.tsx'
-import { UNAUTHORIZED_EVENT, api } from './lib/api.ts'
+import { UNAUTHORIZED_EVENT, api, request } from './lib/api.ts'
 import { authClient, type SessionUser } from './lib/auth.ts'
-import { useAiAvailable } from './lib/ai.ts'
 import { hasSavedLocale, resolveLocale, setLocale, useLocale } from './lib/i18n.ts'
 import { useNotificationStream } from './lib/notifications.ts'
 import { navigate, useHashRoute } from './lib/router.ts'
@@ -27,20 +27,14 @@ import { loadAvatarHues } from './lib/avatar-colors.ts'
 const EditorPage = lazy(() => import('./components/EditorPage.tsx').then(m => ({ default: m.EditorPage })))
 const HelpPage = lazy(() => import('./pages/help/help-page.tsx').then(m => ({ default: m.HelpPage })))
 const PdfWindowPage = lazy(() => import('./components/PdfWindowPage.tsx').then(m => ({ default: m.PdfWindowPage })))
-const AdminAiPage = lazy(() => import('@/pages/admin/ai').then(m => ({ default: m.AdminAiPage })))
 const AdminInvitesPage = lazy(() => import('@/pages/admin/invites').then(m => ({ default: m.AdminInvitesPage })))
 const AdminOverviewPage = lazy(() => import('@/pages/admin/overview').then(m => ({ default: m.AdminOverviewPage })))
-const AdminAiUsagePage = lazy(() => import('@/pages/admin/ai-usage').then(m => ({ default: m.AdminAiUsagePage })))
-const AdminNetworkPage = lazy(() => import('@/pages/admin/network').then(m => ({ default: m.AdminNetworkPage })))
 const AdminBackupsPage = lazy(() => import('@/pages/admin/backups').then(m => ({ default: m.AdminBackupsPage })))
 const AdminSignInsPage = lazy(() => import('@/pages/admin/sign-ins').then(m => ({ default: m.AdminSignInsPage })))
 const AdminUsersPage = lazy(() => import('@/pages/admin/users').then(m => ({ default: m.AdminUsersPage })))
 const AccountSettingsPage = lazy(() => import('@/pages/settings/account').then(m => ({ default: m.AccountSettingsPage })))
 const AppearanceSettingsPage = lazy(() => import('@/pages/settings/appearance').then(m => ({ default: m.AppearanceSettingsPage })))
-const SyncSettingsPage = lazy(() => import('@/pages/settings/sync').then(m => ({ default: m.SyncSettingsPage })))
 const GroupsSettingsPage = lazy(() => import('@/pages/settings/groups').then(m => ({ default: m.GroupsSettingsPage })))
-const AiSettingsPage = lazy(() => import('@/pages/settings/ai').then(m => ({ default: m.AiSettingsPage })))
-const SkillsSettingsPage = lazy(() => import('@/pages/settings/skills').then(m => ({ default: m.SkillsSettingsPage })))
 
 function Loading() {
   return (
@@ -48,15 +42,6 @@ function Loading() {
       <Spinner className="size-6" />
     </div>
   )
-}
-
-/** Pages about the AI agent: for people who have it; everyone else lands on their account. */
-function AiOnly({ user, children }: { user: SessionUser; children: ReactNode }) {
-  const available = useAiAvailable(user.id)
-  useEffect(() => {
-    if (available === false) navigate('/settings')
-  }, [available])
-  return available ? children : <Loading />
 }
 
 function consolePage(route: string, user: SessionUser): ReactNode {
@@ -70,6 +55,7 @@ function consolePage(route: string, user: SessionUser): ReactNode {
   // Settings: personal pages for everyone; the administration pages live here too, for admins.
   // Their navigation replaces the sidebar's (see AppShell).
   if (isSettingsRoute(route, user)) return settingsPage(route, user)
+  if (route.startsWith('/help/ai')) return <HelpPage route="/help" user={user} />
   if (route === '/help' || route.startsWith('/help/')) return <HelpPage route={route} user={user} />
   // The dashboard: every project (`#/projects` too, for old links).
   return <ProjectsPage key="all" view={{ kind: 'all' }} />
@@ -77,23 +63,35 @@ function consolePage(route: string, user: SessionUser): ReactNode {
 
 function settingsPage(route: string, user: SessionUser): ReactNode {
   if (route === '/settings/appearance') return <AppearanceSettingsPage />
-  if (route === '/settings/sync') return <SyncSettingsPage />
   if (route === '/settings/groups') return <GroupsSettingsPage user={user} />
-  if (route === '/settings/ai') return <AiSettingsPage />
-  if (route === '/settings/skills') return <AiOnly user={user}><SkillsSettingsPage /></AiOnly>
   if (user.role === 'admin' || user.role === 'manager') {
     if (route === '/admin/invites') return <AdminInvitesPage user={user} />
     if (route === '/admin/users') return <AdminUsersPage user={user} />
   }
   if (user.role === 'admin') {
     if (route === '/admin') return <AdminOverviewPage />
-    if (route === '/admin/ai') return <AdminAiPage />
-    if (route === '/admin/ai/usage') return <AdminAiUsagePage />
     if (route === '/admin/backups') return <AdminBackupsPage />
-    if (route === '/admin/network') return <AdminNetworkPage />
     if (route === '/admin/sign-ins') return <AdminSignInsPage />
   }
   return <AccountSettingsPage user={user} />
+}
+
+const ProofPage = lazy(() => import('./proof/ProofPage.tsx'))
+
+function ProjectEntry({id, user, pdf}: {id:string; user:SessionUser; pdf:boolean}) {
+  const [mode,setMode] = useState<'edit'|'proof'|'unavailable'>()
+  const locale = useLocale()
+  useEffect(() => {
+    let live = true
+    request<{role:string}>('/api/proof/'+id+'/role').then(({role})=>{
+      if (live) setMode(role==='owner'||role==='editor'?'edit':'proof')
+    },()=>{if(live) setMode('unavailable')})
+    return ()=>{ live=false }
+  },[id])
+  if (!mode) return <Loading />
+  if (mode==='unavailable') return <div className="grid h-full place-items-center"><a href="#/" className="underline">{locale==='zh-TW'?'無法開啟專案，返回清單':'Project unavailable. Return to projects'}</a></div>
+  if (mode==='proof') return <ProofPage user={user} id={id} />
+  return pdf ? <PdfWindowPage projectId={id} /> : <EditorPage projectId={id} user={user} />
 }
 
 function Routes() {
@@ -128,7 +126,7 @@ function Routes() {
   }, [session])
 
   const signedIn = () => {
-    navigate('/')
+    if (!/^\/(?:project|proof)\//.test(route)) navigate('/')
     void session.refetch()
   }
 
@@ -153,19 +151,14 @@ function Routes() {
   if (invite && !user) return <AcceptInvitePage token={invite[1]!} onDone={signedIn} />
   if (!user) return <LoginPage onSignedIn={signedIn} />
 
-  const pdfWindow = route.match(/^\/project\/([\w-]+)\/pdf$/)
-  if (pdfWindow) {
-    return (
-      <Suspense fallback={<Loading />}>
-        <PdfWindowPage key={pdfWindow[1]} projectId={pdfWindow[1]!} />
-      </Suspense>
-    )
-  }
-  const project = route.match(/^\/project\/([\w-]+)/)
+  const project = route.match(/^\/(proof|project)\/([\w-]+)/)
   if (project) {
+    const id = project[2]!
+    const key = user.id + ':' + id
     return (
       <Suspense fallback={<Loading />}>
-        <EditorPage key={project[1]} projectId={project[1]!} user={user} />
+        {project[1] === 'proof' ? <ProofPage key={key} id={id} user={user} /> :
+          <ProjectEntry key={key} id={id} user={user} pdf={route.endsWith('/pdf')} />}
       </Suspense>
     )
   }
