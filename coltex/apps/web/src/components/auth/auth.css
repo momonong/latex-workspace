@@ -85,7 +85,7 @@
 }
 .lw-specimen h2 { font-size: 1.72em; font-weight: 500; line-height: 1.17; letter-spacing: -.03em; text-align: center; margin: 1.1em 0 .8em; }
 .lw-specimen > p { text-align: justify; }
-.lw-specimen del { color: #9c4339; background: #faecea; text-decoration-thickness: 1.5px; }
+.lw-specimen del { white-space: nowrap; color: #9c4339; background: #faecea; text-decoration-thickness: 1.5px; }
 .lw-specimen ins, .lw-specimen mark { color: var(--lw-green); background: #d9efe8; padding: 0 .1em; }
 .lw-specimen ins { text-underline-offset: .14em; }
 .lw-specimen mark { border-bottom: 2px solid #347d68; }

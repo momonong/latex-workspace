@@ -79,7 +79,7 @@ export function LoginForm({ onSignedIn, hint, submitLabel }: { onSignedIn: () =>
           <Field>
             <FieldLabel htmlFor="email">{t('Email')}</FieldLabel>
             <InputGroup className="h-10 bg-card">
-              <InputGroupInput id="email" type="email" autoComplete="email" required placeholder="you@university.edu" value={email} onChange={e => setEmail(e.target.value)} />
+              <InputGroupInput id="email" type="email" autoComplete="email" required placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} />
               <InputGroupAddon>
                 <Mail />
               </InputGroupAddon>
