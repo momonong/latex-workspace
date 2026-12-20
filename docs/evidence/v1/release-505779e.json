@@ -1,0 +1,32 @@
+{
+  "events": [
+    "TLS login form",
+    "Secure session",
+    "Invitation form and review help, no invitation sent",
+    "Synthetic handout upload",
+    "Sharing defaults to reviewer",
+    "Two live WSS connections and bidirectional edits",
+    "PDF preview, recompile and bidirectional SyncTeX",
+    "Review edition, reloaded comment and byte-exact submission ZIP",
+    "Synthetic two-slide Beamer deck, verified extracted PDF text"
+  ],
+  "errors": [],
+  "wsConnections": 2,
+  "receiving": 67,
+  "workerMs": 588,
+  "synctex": [
+    7,
+    1,
+    7
+  ],
+  "pdfBytes": 45856,
+  "slides": {
+    "pages": 2,
+    "workerMs": 1592,
+    "bytes": 56238
+  },
+  "removedDeck": true,
+  "passed": true,
+  "removed": true,
+  "signOut": true
+}
