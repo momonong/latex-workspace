@@ -108,7 +108,7 @@ export const projectRoutes: FastifyPluginAsyncZod<Deps> = async (app, { projects
     async (req, reply) => {
       const me = requireUser(req)
       await projects.requireAccess(req.params.id, me.id, 'owner')
-      const member = await projects.addMember(req.params.id, req.body.email, req.body.role)
+      const member = await projects.addMember(req.params.id, req.body)
       await notifications.membership(req.params.id, me.id, member.userId, { kind: 'added', role: member.role })
       return reply.code(201).send(member)
     },

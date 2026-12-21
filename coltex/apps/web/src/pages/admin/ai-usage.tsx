@@ -376,7 +376,7 @@ function UserSheet({
                 <UserAvatar id={row.userId} name={row.name} className="size-10" />
                 <div className="min-w-0">
                   <SheetTitle className="truncate">{row.name}</SheetTitle>
-                  <SheetDescription className="truncate">{row.email}</SheetDescription>
+                  <SheetDescription className="truncate">@{row.username}</SheetDescription>
                 </div>
               </div>
             </SheetHeader>
@@ -604,7 +604,7 @@ export function AdminAiUsagePage() {
   const providerName = useCallback((id: string) => providers.find(p => p.id === id)?.name ?? id, [providers])
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return (users ?? []).filter(u => !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q))
+    return (users ?? []).filter(u => !q || u.name.toLowerCase().includes(q) || u.username.includes(q) || u.email?.toLowerCase().includes(q))
   }, [users, query])
 
   const totals = report?.totals
@@ -695,7 +695,7 @@ export function AdminAiUsagePage() {
                           <UserAvatar id={u.userId} name={u.name} className="size-7 shrink-0 text-[12px]" />
                           <div className="grid min-w-0">
                             <span className="truncate font-medium">{u.name}</span>
-                            <span className="truncate text-xs text-muted-foreground">{u.email}</span>
+                            <span className="truncate text-xs text-muted-foreground">@{u.username}</span>
                           </div>
                         </div>
                       </TableCell>

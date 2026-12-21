@@ -163,7 +163,7 @@ export function MentionTextarea({ value, onValueChange, people, onKeyDown, class
           >
             <UserAvatar id={p.userId} name={p.name} className="size-6 text-[11px]" />
             <span className="min-w-0 flex-1 truncate">{p.name}</span>
-            {p.email && <span className="max-w-24 truncate text-[13px] text-muted-foreground">{p.email}</span>}
+            {(p.username || p.email) && <span className="max-w-24 truncate text-[13px] text-muted-foreground">{p.username ? '@' + p.username : p.email}</span>}
           </button>
         ))}
       </PopoverContent>

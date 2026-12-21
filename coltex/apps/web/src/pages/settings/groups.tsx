@@ -19,7 +19,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { UserAvatar } from '@/components/user-avatar'
 import { api } from '@/lib/api'
 import type { SessionUser } from '@/lib/auth'
-import { plural, t } from '@/lib/i18n'
+import { getLocale, plural, t } from '@/lib/i18n'
 
 /** A group's name, for a new group or a new name. */
 function NameDialog({ open, title, initial, onOpenChange, onSave }: { open: boolean; title: string; initial: string; onOpenChange: (o: boolean) => void; onSave: (name: string) => Promise<void> }) {
@@ -162,7 +162,7 @@ function GroupCard({ group, me, index, reload }: { group: Group; me: string; ind
               onChange={setText}
               required={false}
               exclude={exclude}
-              placeholder={t('Invite someone by name or email')}
+              placeholder={getLocale() === 'zh-TW' ? '使用者名稱、顯示名稱或電子郵件' : 'Username, display name or email'}
               onPick={p => {
                 if (p.kind !== 'user') return
                 setText('')
@@ -179,7 +179,7 @@ function GroupCard({ group, me, index, reload }: { group: Group; me: string; ind
                     {m.name}
                     {m.userId === me && <span className="font-normal text-muted-foreground"> {t('(you)')}</span>}
                   </div>
-                  <div className="truncate text-xs text-muted-foreground">{m.email}</div>
+                  <div className="truncate text-xs text-muted-foreground">@{m.username}</div>
                 </div>
                 {m.status === 'invited' ? <Badge variant="outline">{t('Invited')}</Badge> : m.role === 'owner' && <Badge>{t('Owner')}</Badge>}
                 {owner && m.userId !== me && (

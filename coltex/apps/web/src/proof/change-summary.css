@@ -1,0 +1,14 @@
+/* LaTeX Workspace · 2026-12-21 */
+.pw-copy { display:flex; flex-shrink:0; position:relative; border-radius:8px; background:var(--muted) }
+.pw .pw-copy button:last-of-type { padding-inline:6px; border-left:var(--rule) }
+.pw-copy [role=status]:not(:empty) { position:absolute; top:calc(100% + 6px); left:50%; transform:translateX(-50%);
+  padding:6px 12px; background:var(--foreground); color:var(--background); border-radius:8px; white-space:nowrap; z-index:6 }
+.pw .pw-summary[open] { display:grid; gap:12px; font-size:14px; grid-template-columns:minmax(0,1fr) }
+.pw .pw-summary select { width:100%; max-width:none; border:var(--rule); font-size:16px }
+.pw .pw-summary textarea { max-height:35dvh; min-height:7em; overflow-wrap:anywhere; line-height:1.5 }
+.pw-summary [role=status]:empty { display:none }
+@media (max-width:960px) {
+  .pw-copy button span { display:none }
+  .pw .pw-copy button svg { display:block }
+  .pw .pw-copy button { min-width:44px; padding-inline:6px }
+}

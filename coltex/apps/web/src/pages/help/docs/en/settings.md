@@ -2,7 +2,7 @@
 
 Click your avatar at the bottom left and choose **Settings**.
 
-- **Account**: your display name (shown to collaborators, in comments and in the history), the colour of your avatar (also your cursor in the editor; **Automatic** is the one ColTex picked), and your password. Changing the password can sign out your other devices. Passwords need 8 or more characters with an uppercase letter, a lowercase letter and a number; symbols are optional. The rating shown while typing (weak, fair, good, strong) rises with length and symbols. Sign-up and admin resets follow the same rules. Your sign-in email can only be changed by an administrator. Two-step verification and your sign-in activity are on this page too (below).
+- **Account**: your display name (shown to collaborators, in comments and in the history), the colour of your avatar (also your cursor in the editor; **Automatic** is the one ColTex picked), and your password. Changing the password can sign out your other devices. Passwords need 8 or more characters with an uppercase letter, a lowercase letter and a number; symbols are optional. The rating shown while typing (weak, fair, good, strong) rises with length and symbols. Sign-up and admin resets follow the same rules. Your username ignores case and stays the same when you change your display name. You can leave email blank at registration or provide one for signing in. If an invitation specifies an email, the form fills it in for you. Two-step verification and your sign-in activity are on this page too (below).
 - **Appearance**: the theme (Light and Dark in blue, Forest and Moss in green, Lavender and Plum in violet; Light by default), and the interface language (14 languages, among them English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français and Deutsch; it starts in your browser’s language). Dark themes apply to the editor too; PDF pages stay white. The theme is kept with your account, so it follows you to other browsers (the sign-in page always uses Light); the language is kept in this browser.
 
 ## Groups
@@ -10,7 +10,7 @@ Click your avatar at the bottom left and choose **Settings**.
 **Settings → Groups** lists the groups you are in. A project can be shared with a whole group (see [Collaboration](#/help/collaboration)), and administrators share templates with groups (see [Templates](#/help/templates)).
 
 - Anyone can make a group: **Create group** and give it a name. You are its owner.
-- Owners invite anyone with an account on this server through **Invite someone by name or email**. The person gets a notification and joins with **Join** under **Invitations** on this page, or turns it down with **Decline**. Until then they are listed as **Invited**, and the owner can **Withdraw invitation**.
+- Owners invite anyone with an account on this server through **Username, display name or email**. The person gets a notification and joins with **Join** under **Invitations** on this page, or turns it down with **Decline**. Until then they are listed as **Invited**, and the owner can **Withdraw invitation**.
 - In a member's ⋯ menu, owners **Make owner** (or **Make member**) and **Remove** them. The group's ⋯ menu has **Rename** and **Delete group** for owners, and **Leave group**.
 - A group always has an owner: the last owner makes someone else owner before leaving, or deletes the group.
 - Leaving a group, being removed from it, or its deletion takes away the projects shared with it, except those you were added to on your own.
@@ -25,7 +25,7 @@ With two-step verification on, signing in asks for a code from an authenticator 
 
 At sign-in, after the password, enter the code from the app, or click **Use a recovery code**. **Don’t ask again on this device for 30 days** skips the code in that browser. **New recovery codes** replaces the old ones (keep the new ones); **Turn off** goes back to the password alone. Git and MCP tokens work as before.
 
-> Lost both the phone and the recovery codes? The system administrator can turn two-step verification off for your account on the server (`coltex reset-2fa <email>`); you then sign in with your password and can turn it on again.
+> Lost both the phone and the recovery codes? The system administrator can turn two-step verification off for your account on the server (`coltex reset-2fa <username>`); you then sign in with your password and can turn it on again.
 
 ## Sign-in activity
 

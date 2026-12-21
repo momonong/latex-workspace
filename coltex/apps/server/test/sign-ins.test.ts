@@ -239,12 +239,33 @@ describe('sign-ins', () => {
     assert.equal((await t.app.inject({ method: 'GET', url: '/api/me/sign-ins?page=0', headers: { cookie: admin } })).statusCode, 400)
   })
 
+  test('username-only accounts require the second step and record it for the same account', async () => {
+    const username = 'private-login'
+    const post = (url: string, payload: Record<string, unknown>, cookie?: string) =>
+      t.app.inject({ method: 'POST', url: '/api' + url, headers: { origin: ORIGIN, ...(cookie ? { cookie } : {}) }, payload })
+    const invitation = await post('/admin/invites', {}, admin)
+    const joined = await post(`/invites/${invitation.json().token}/accept`, { username, password: PASSWORD })
+    const enable = await post('/auth/two-factor/enable', { password: PASSWORD }, cookieFrom(joined))
+    assert.equal(enable.statusCode, 200)
+    const uri = new URL(enable.json().totpURI)
+    assert.ok(uri.pathname.endsWith(':' + username))
+    const code = totp(uri.searchParams.get('secret')!)
+    const enabled = await post('/auth/two-factor/verify-totp', { code }, cookieFrom(enable) || cookieFrom(joined))
+    assert.equal(enabled.statusCode, 200)
+    const pending = await post('/auth/sign-in/username', { username, password: PASSWORD })
+    assert.equal(pending.json().twoFactorRedirect, true)
+    const authenticated = await post('/auth/two-factor/verify-backup-code', { code: enable.json().backupCodes[0] }, cookieFrom(pending))
+    assert.equal(authenticated.statusCode, 200)
+    const [last] = (await events(cookieFrom(authenticated))).events
+    assert.deepEqual([last!.outcome, last!.method, last!.user?.id, last!.email], ['success', 'recovery_code', joined.json().user.id, username])
+  })
+
   test("better-auth's rate limits count in the shared store", async () => {
     const storage = t.signIns.rateLimitStorage()
     const rule = { window: 10, max: 2 }
     assert.equal((await storage.consume('1.2.3.4|/sign-in/email', rule)).allowed, true)
     assert.equal((await storage.consume('1.2.3.4|/sign-in/email', rule)).allowed, true)
-    const third = await storage.consume('1.2.3.4|/sign-in/email', rule)
+    const third = await storage.consume('1.2.3.4|/sign-in/username', rule)
     assert.equal(third.allowed, false)
     assert.ok(third.retryAfter! > 0)
     later(1)

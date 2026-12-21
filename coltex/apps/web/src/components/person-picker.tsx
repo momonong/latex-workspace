@@ -11,7 +11,7 @@ export type PickedGroup = { id: string; name: string; members: number }
 export type Picked = { kind: 'user'; user: UserMatch } | { kind: 'group'; group: PickedGroup }
 
 /**
- * Find someone with an account here by part of their name or email, or one
+ * Find someone with an account here by part of their username, name or email, or one
  * of the given groups by name (the share dialog offers the person's groups).
  */
 export function PersonPicker({
@@ -129,7 +129,7 @@ export function PersonPicker({
                   <UserAvatar id={m.user.id} name={m.user.name} className="size-6 text-[11px]" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm">{m.user.name}</span>
-                    <span className="block truncate text-xs text-muted-foreground">{m.user.email}</span>
+                    <span className="block truncate text-xs text-muted-foreground">@{m.user.username}{m.user.email && ' · ' + m.user.email}</span>
                   </span>
                 </>
               ) : (

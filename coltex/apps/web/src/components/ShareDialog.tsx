@@ -13,7 +13,7 @@ import { Button } from './ui/button.tsx'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog.tsx'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu.tsx'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select.tsx'
-import { PersonPicker, type PickedGroup } from './person-picker.tsx'
+import { PersonPicker, type Picked, type PickedGroup } from './person-picker.tsx'
 import { UserAvatar } from './user-avatar.tsx'
 
 // Translated at render with t().
@@ -69,7 +69,7 @@ export function ShareDialog({
   const [shares, setShares] = useState<ProjectGroupShare[]>([])
   const [myGroups, setMyGroups] = useState<PickedGroup[]>([])
   const [text, setText] = useState('')
-  const [group, setGroup] = useState<PickedGroup>()
+  const [recipient, setRecipient] = useState<Picked>()
   const [role, setRole] = useState<ShareRole>('reviewer')
   const zh = getLocale() === 'zh-TW'
   const exclude = useMemo(() => new Set([...(members ?? []).map(m => m.userId), ...shares.map(s => s.groupId)]), [members, shares])
@@ -91,7 +91,7 @@ export function ShareDialog({
     if (open) {
       setRole('reviewer')
       setText('')
-      setGroup(undefined)
+      setRecipient(undefined)
       load().catch(e => toast.error((e as Error).message))
     }
   }, [load, open])
@@ -110,18 +110,13 @@ export function ShareDialog({
 
   const add = async (e: FormEvent) => {
     e.preventDefault()
-    if (group && text === group.name) {
-      const g = group
-      if (await run(() => api.shareWithGroup(projectId, g.id, role), t('Shared with {group}', { group: g.name }))) {
-        setText('')
-        setGroup(undefined)
-        setRole('reviewer')
-      }
-      return
-    }
-    const address = text.trim()
-    if (await run(() => api.addMember(projectId, address, role), t('Added {email}', { email: address }))) {
+    if (!recipient) return
+    const added = recipient.kind === 'group'
+      ? await run(() => api.shareWithGroup(projectId, recipient.group.id, role), t('Shared with {group}', { group: recipient.group.name }))
+      : await run(() => api.addMember(projectId, { userId: recipient.user.id, role }), t('Added {email}', { email: '@' + recipient.user.username }))
+    if (added) {
       setText('')
+      setRecipient(undefined)
       setRole('reviewer')
     }
   }
@@ -213,7 +208,7 @@ export function ShareDialog({
                 {m.userId === userId && <span className="font-normal text-muted-foreground"> {t('(you)')}</span>}
               </div>
               <div className="truncate text-xs text-muted-foreground">
-                {m.viaGroup ? t('{email} · through {group}', { email: m.email, group: m.viaGroup.name }) : m.email}
+                {m.viaGroup ? t('{email} · through {group}', { email: '@' + m.username, group: m.viaGroup.name }) : '@' + m.username}
               </div>
             </div>
             {m.role === 'owner' || !canManage || m.viaGroup ? (
@@ -258,8 +253,8 @@ export function ShareDialog({
           </DialogTitle>
           {!canManage && <DialogDescription>{t('Only the owner can invite people or change access.')}</DialogDescription>}
           {canManage && <DialogDescription>
-            {zh ? '請先讓共同作者以邀請連結註冊，再選擇專案權限。審閱連結只供已加入的成員使用。' :
-              'Invite collaborators to register first, then choose their access here. Only project members can open the review link.'}
+            {zh ? '請在搜尋結果選取已註冊的帳號或群組，設定權限後按「＋」。共同編輯草稿需要帳號。' :
+              'Select an account or group from the search results, choose a role and press +. Editing the draft requires an account.'}
           </DialogDescription>}
         </DialogHeader>
 
@@ -271,24 +266,19 @@ export function ShareDialog({
                   value={text}
                   onChange={v => {
                     setText(v)
-                    if (group && v !== group.name) setGroup(undefined)
+                    setRecipient(undefined)
                   }}
                   onPick={p => {
-                    if (p.kind === 'group') {
-                      setGroup(p.group)
-                      setText(p.group.name)
-                    } else {
-                      setGroup(undefined)
-                      setText(p.user.email)
-                    }
+                    setRecipient(p)
+                    setText(p.kind === 'group' ? p.group.name : p.user.username)
                   }}
                   exclude={exclude}
                   groups={myGroups}
-                  placeholder={myGroups.length ? t('Name or email of someone with an account, or a group') : t('Name or email of someone with an account')}
+                  placeholder={zh ? '使用者名稱、顯示名稱或電子郵件' : 'Username, display name or email'}
                 />
               </div>
               <RoleSelect value={role} onChange={setRole} />
-              <Button type="submit" size="icon" aria-label={t('Add')}>
+              <Button type="submit" size="icon" aria-label={t('Add')} disabled={!recipient}>
                 <Plus />
               </Button>
               <p className="col-span-3 text-sm text-muted-foreground" aria-live="polite">{roleHelp(role)}</p>
@@ -301,8 +291,21 @@ export function ShareDialog({
             if (await copyText(url)) toast.success(zh ? '已複製審閱連結' : 'Review link copied')
             else toast.error(zh ? '無法複製，請從送審頁複製網址。' : 'Copy the address from the review page.')
           }}>
-            <Link2/>{zh ? '複製審閱連結' : 'Copy review link'}
+            <Link2/>{zh ? '複製成員審閱連結' : 'Copy member review link'}
           </Button>
+          {canManage && (
+            <div className="grid gap-2 border-t pt-3">
+              <p className="text-sm text-muted-foreground">
+                {zh ? '對方沒有帳號？可從送審頁建立訪客連結，邀請對方審閱送審版。' :
+                  'For someone without an account, create a guest link on the review page. Guests can only access a review copy.'}
+              </p>
+              <Button asChild variant="outline">
+                <a href={`#/proof/${projectId}`} onClick={() => onOpenChange(false)}>
+                  <UserPlus/>{zh ? '前往送審頁邀請訪客' : 'Invite guests on the review page'}
+                </a>
+              </Button>
+            </div>
+          )}
         </div>
       </DialogContent>
     </Dialog>

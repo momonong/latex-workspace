@@ -107,7 +107,7 @@ describe('accounts and project permissions', () => {
     assert.equal(file.statusCode, 404)
   })
 
-  test('viewers can read and compile but not write; editors can write', async () => {
+  test('viewers have edition-only access, while editors can read, write and compile drafts', async () => {
     const added = await t.app.inject({
       method: 'POST',
       url: `/api/projects/${projectId}/members`,
@@ -125,16 +125,19 @@ describe('accounts and project permissions', () => {
         payload: 'hi',
       })
 
-    assert.equal((await t.app.inject({ url: `/api/projects/${projectId}/files/main.tex`, headers: { cookie: aliceCookie } })).statusCode, 200)
+    const read = () => t.app.inject({ url: `/api/projects/${projectId}/files/main.tex`, headers: { cookie: aliceCookie } })
+    const proof = await t.app.inject({ url: `/api/proof/${projectId}`, headers: { cookie: aliceCookie } })
+    assert.equal(proof.json().role, 'viewer')
+    assert.equal((await read()).statusCode, 403)
     assert.equal((await write()).statusCode, 403)
-    const compile = await t.app.inject({
+    const compile = () => t.app.inject({
       method: 'POST',
       url: `/api/projects/${projectId}/compile`,
       headers: { cookie: aliceCookie },
       payload: {},
     })
-    assert.equal(compile.statusCode, 200)
-    assert.deepEqual(t.compiled, [projectId])
+    assert.equal((await compile()).statusCode, 403)
+    assert.deepEqual(t.compiled, [])
 
     const del = await t.app.inject({ method: 'DELETE', url: `/api/projects/${projectId}`, headers: { cookie: aliceCookie } })
     assert.equal(del.statusCode, 403)
@@ -146,7 +149,10 @@ describe('accounts and project permissions', () => {
       payload: { role: 'editor' },
     })
     assert.equal(promote.statusCode, 204)
+    assert.equal((await read()).statusCode, 200)
     assert.equal((await write()).statusCode, 204)
+    assert.equal((await compile()).statusCode, 200)
+    assert.deepEqual(t.compiled, [projectId])
   })
 
   test('synctex lookups need project access and validate paths', async () => {

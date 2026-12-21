@@ -15,12 +15,12 @@ export const accountRoutes: FastifyPluginAsyncZod<Deps> = async (app, { accounts
   }))
 
   app.post('/setup', { schema: { body: SetupBody } }, async (req, reply) => {
-    await accounts.setup(req.body)
-    return sendWebResponse(reply, await accounts.signIn(req.body.email, req.body.password))
+    const username = await accounts.setup(req.body)
+    return sendWebResponse(reply, await accounts.signIn(username, req.body.password))
   })
 
   // Links people pass on are built from the public address, not the one the creator happens to use.
-  // Sharing is with people who have an account here; owners find them by name or email.
+  // Sharing is with people who have an account here; owners find them by username, name or email.
   app.get(
     '/users/search',
     { schema: { querystring: z.object({ q: z.string().trim().min(1).max(100) }), response: { 200: z.array(UserMatch) } } },
@@ -39,8 +39,8 @@ export const accountRoutes: FastifyPluginAsyncZod<Deps> = async (app, { accounts
   )
 
   app.post('/invites/:token/accept', { schema: { params: TokenParams, body: AcceptInviteBody } }, async (req, reply) => {
-    await accounts.acceptInvite(req.params.token, req.body)
-    return sendWebResponse(reply, await accounts.signIn(req.body.email, req.body.password))
+    const username = await accounts.acceptInvite(req.params.token, req.body)
+    return sendWebResponse(reply, await accounts.signIn(username, req.body.password))
   })
 
   // ---- Invitations and users: the system administrator everyone, admins their own team ----

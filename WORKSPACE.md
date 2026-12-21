@@ -1,12 +1,13 @@
 # LaTeX Workspace
 
-This distribution is a modified version of [ColTex v0.0.6](https://github.com/coltexeditor/coltex/tree/15c85de82da08d469a812383c477a7d08400d23c), dated 2026-12-20. The application and our changes are offered under the GNU Affero General Public License version 3 only. The original [license](coltex/LICENSE) and [attributions](coltex/NOTICE) are included. Third-party assets retain their respective licenses. LaTeX Workspace is independently maintained.
+This distribution is a modified version of [ColTex v0.0.6](https://github.com/coltexeditor/coltex/tree/15c85de82da08d469a812383c477a7d08400d23c), modified through 2026-12-21. The application and our changes are offered under the GNU Affero General Public License version 3 only. The original [license](coltex/LICENSE) and [attributions](coltex/NOTICE) are included. Third-party assets retain their respective licenses. LaTeX Workspace is independently maintained.
 
 ## What changed
 
 - New application identity, authentication screens, library, per-user layout and bilingual author and review interfaces.
 - A new PostgreSQL migration in `apps/server/drizzle/0042_workspace_proofs.sql`. A separate edition comprises one PDF, source archive, projected passages and private source coordinates. Thread actions have an actor, timestamp and immutable prior events within the record.
-- Owner and editor retain live draft access. Reviewer and viewer get only the latest edition. The owner creates editions and decides suggested replacements. The authorizing server checks every request, applies uniquely matched prose edits to the current document and preserves ambiguous requests for manual handling. The text projection supports a subset of TeX. Always inspect the compiled PDF before publication.
+- Owner and editor retain live draft access. Registered reviewers and viewers get only the latest edition. The owner creates editions and decides suggested replacements. The authorizing server checks every request, applies uniquely matched prose edits to the current document and preserves ambiguous requests for manual handling. The text projection supports a subset of TeX. Always inspect the compiled PDF before publication.
+- The 2026-12-21 account migration (0043) adds case-insensitive usernames and optional email with legacy sign-in compatibility. The guest migration (0044) adds revocable, time-limited, single-browser access to one edition. Guest viewers get its PDF. Guest reviewers can discuss and propose changes. Copy changes prepares text locally. No inference service is enabled.
 - Old change-tracking writes, AI, MCP and remote networking routes have been disabled. The production compiler uses an isolated network namespace and a local UNIX socket for the queue. Docker-based local development uses the existing TCP queue. Use isolated test data. The server supports one running instance.
 
 ## Rebuild

@@ -194,8 +194,15 @@ export class SignInGuard {
     this.challengeKey = crypto.createHmac('sha256', opts.secret).update('coltex:sign-in-challenge').digest('hex')
   }
 
+  // Keep the same counter and pending 2FA identity for both logins, including
+  // the email keys that already exist in Valkey. Usernames never contain @.
+  async identifierForUsername(username: string): Promise<string> {
+    const [row] = await this.db.select({ email: user.email }).from(user).where(eq(user.username, username))
+    return row?.email ?? username
+  }
+
   private async accountFor(email: string) {
-    const [row] = await this.db.select({ id: user.id }).from(user).where(eq(user.email, email))
+    const [row] = await this.db.select({ id: user.id }).from(user).where(eq(email.includes('@') ? user.email : user.username, email))
     return row?.id ?? null
   }
 
@@ -361,11 +368,12 @@ export class SignInGuard {
 
   /** Open a locked account again (Manage users → sign-ins, or `cli.ts unlock`). */
   async unlock(userId: string): Promise<boolean> {
-    const [target] = await this.db.select({ email: user.email }).from(user).where(eq(user.id, userId))
+    const [target] = await this.db.select({ username: user.username, email: user.email }).from(user).where(eq(user.id, userId))
     if (!target) return false
     const removed = await this.db.delete(signInLocks).where(eq(signInLocks.userId, userId)).returning({ id: signInLocks.userId })
-    await this.counters.del(keys.unfamiliar(target.email), keys.cooldown(target.email))
-    if (removed.length) await this.record({ userId, email: target.email, outcome: 'unlocked', ip: null, userAgent: null })
+    const identifier = target.email ?? target.username
+    await this.counters.del(keys.unfamiliar(identifier), keys.cooldown(identifier))
+    if (removed.length) await this.record({ userId, email: identifier, outcome: 'unlocked', ip: null, userAgent: null })
     return removed.length > 0
   }
 
@@ -377,7 +385,7 @@ export class SignInGuard {
 
   async blocks(): Promise<SignInBlocks> {
     const accounts = await this.db
-      .select({ id: user.id, name: user.name, email: user.email, lockedAt: signInLocks.lockedAt })
+      .select({ id: user.id, name: user.name, username: user.username, email: user.email, lockedAt: signInLocks.lockedAt })
       .from(signInLocks)
       .innerJoin(user, eq(user.id, signInLocks.userId))
       .orderBy(desc(signInLocks.lockedAt))
@@ -468,6 +476,8 @@ export class SignInGuard {
   rateLimitStorage() {
     return {
       consume: async (key: string, rule: { window: number; max: number }) => {
+        // A second sign-in route must not double the per-address allowance.
+        key = key.replace('/sign-in/username', '/sign-in/email')
         const n = await this.counters.incr(`rl:${key}`, rule.window)
         if (n <= rule.max) return { allowed: true, retryAfter: null }
         return { allowed: false, retryAfter: Math.max(1, await this.counters.ttl(`rl:${key}`)) }

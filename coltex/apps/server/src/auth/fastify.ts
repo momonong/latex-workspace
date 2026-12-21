@@ -60,16 +60,18 @@ export async function registerAuth(app: FastifyInstance, auth: Auth, guard?: Sig
     url: '/api/auth/*',
     handler: async (req, reply) => {
       const path = req.url.split('?')[0]!
-      const handle = () =>
-        path === '/api/auth/sign-in/email' ? signingIn.run(true, () => auth.handler(toWebRequest(req))) : auth.handler(toWebRequest(req))
+      const loginField = path === '/api/auth/sign-in/username' ? 'username' : path === '/api/auth/sign-in/email' ? 'email' : null
+      const handle = () => loginField ? signingIn.run(true, () => auth.handler(toWebRequest(req))) : auth.handler(toWebRequest(req))
       if (!guard || req.method !== 'POST') return sendWebResponse(reply, await handle())
       const attempt = { ip: req.ip, userAgent: req.headers['user-agent'] ?? null }
       // Sign-in protection and the sign-in record (auth/sign-in-guard.ts): asked before
       // better-auth checks a password or a code, told what came of it afterwards.
-      if (path === '/api/auth/sign-in/email') {
-        const body = (req.body ?? {}) as { email?: unknown }
-        const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
-        if (!email) return sendWebResponse(reply, await handle())
+      if (loginField) {
+        const body = (req.body ?? {}) as { email?: unknown; username?: unknown }
+        const value = body[loginField]
+        if (typeof value !== 'string' || !value.trim()) return reply.code(400).send({ message: 'Sign-in failed' })
+        const login = value.trim().toLowerCase()
+        const email = loginField === 'username' ? await guard.identifierForUsername(login) : login
         const challenge = req.headers[CHALLENGE_HEADER]
         const refusal = await guard.check({ ...attempt, email }, typeof challenge === 'string' ? challenge : undefined)
         if (refusal) return reply.code(refusal.status).send(refusal.body)

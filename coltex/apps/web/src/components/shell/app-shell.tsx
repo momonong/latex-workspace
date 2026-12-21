@@ -289,7 +289,7 @@ function AppSidebar({ user, route }: { user: SessionUser; route: string }) {
                   <UserAvatar id={user.id} name={user.name} className="rounded-lg" />
                   <span className="grid min-w-0 flex-1 text-left text-sm leading-tight">
                     <span className="truncate font-medium">{user.name}</span>
-                    <span className="truncate text-xs text-muted-foreground">{user.email}</span>
+                    <span className="truncate text-xs text-muted-foreground">@{user.username}</span>
                   </span>
                   <ChevronsUpDown className="ml-auto size-4" />
                 </SidebarMenuButton>

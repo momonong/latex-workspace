@@ -6,7 +6,7 @@ import { MENTION_PATTERN } from '@coltex/shared'
  * back again before sending.
  */
 
-export type Mentionable = { userId: string; name: string; email?: string }
+export type Mentionable = { userId: string; name: string; username?: string; email?: string | null }
 
 /** The person picked last for a name, so two members called the same keep apart. */
 const picked = new Map<string, string>()
@@ -80,7 +80,7 @@ export function matchPeople<T extends Mentionable>(people: readonly T[], query: 
   for (const p of people) {
     const name = p.name.toLocaleLowerCase()
     const email = p.email?.toLocaleLowerCase() ?? ''
-    const score = name.startsWith(q) ? 0 : name.split(/\s+/).some(w => w.startsWith(q)) ? 1 : name.includes(q) || email.startsWith(q) ? 2 : -1
+    const score = name.startsWith(q) ? 0 : name.split(/\s+/).some(w => w.startsWith(q)) ? 1 : name.includes(q) || p.username?.toLowerCase().startsWith(q) || email.startsWith(q) ? 2 : -1
     if (score >= 0) scored.push([score, p])
   }
   return scored

@@ -1,0 +1,26 @@
+/* Owner controls live inside the proof page's edition bar. */
+.pw .gl-open { color:var(--primary); flex:none; white-space:nowrap }
+.pw .gl-dialog { font-size:14px; line-height:1.5; overflow-wrap:anywhere; overscroll-behavior:contain }
+.gl-dialog header, .gl-dialog li { display:flex; align-items:center; justify-content:space-between; gap:10px }
+.gl-dialog header { margin-bottom:8px }
+.gl-dialog header button, .gl-dialog li button { flex:none }
+.gl-dialog h3 { font-size:16px; font-weight:600 }
+.gl-dialog>p { margin-top:6px }
+.gl-result { margin-top:18px; display:grid; gap:12px }
+.gl-dialog form { margin-top:18px; gap:12px }
+.gl-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+.pw .gl-dialog select {
+  display:block; width:100%; max-width:none; height:44px; border:var(--rule);
+  font-weight:400; font-size:16px; padding:6px 8px;
+}
+.gl-dialog .gl-list { margin-top:18px; padding-top:12px; border-top:var(--rule) }
+.gl-dialog li { flex-wrap:wrap; padding:10px 0 }
+.gl-dialog li+li { border-top:var(--rule) }
+.gl-dialog li p { margin-top:2px; font-size:13px; font-variant-numeric:tabular-nums }
+.gl-dialog footer { flex-wrap:wrap }
+.gl-dialog li footer { margin-left:auto }
+.pw button.gl-revoke { color:var(--destructive) }
+@media (max-width:480px) {
+  .gl-dialog h2 { font-size:20px }
+  .gl-options { gap:8px }
+}

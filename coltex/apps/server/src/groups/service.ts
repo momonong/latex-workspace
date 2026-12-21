@@ -62,7 +62,7 @@ export class GroupService {
 
   private async members(groupIds: string[]): Promise<Map<string, GroupMember[]>> {
     const rows = await this.db
-      .select({ groupId: userGroupMembers.groupId, userId: user.id, name: user.name, email: user.email, role: userGroupMembers.role, status: userGroupMembers.status })
+      .select({ groupId: userGroupMembers.groupId, userId: user.id, name: user.name, username: user.username, email: user.email, role: userGroupMembers.role, status: userGroupMembers.status })
       .from(userGroupMembers)
       .innerJoin(user, eq(user.id, userGroupMembers.userId))
       .where(inArray(userGroupMembers.groupId, groupIds))

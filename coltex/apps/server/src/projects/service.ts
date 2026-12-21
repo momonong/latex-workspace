@@ -1,7 +1,7 @@
 // LaTeX Workspace · 2026-12-20. Isolated editions and author-only draft access.
 import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
 import { customAlphabet } from 'nanoid'
-import type { EngineSetting, ProjectMember, ProjectMeta, ProjectRole, ProjectSummary } from '@coltex/shared'
+import type { AddMemberBody, EngineSetting, ProjectMember, ProjectMeta, ProjectRole, ProjectSummary } from '@coltex/shared'
 import type { Db } from '../db/client.ts'
 import { projectMembers, projectTags, projects, tags, user, userGroups } from '../db/schema.ts'
 import { ConflictError, ForbiddenError, NotFoundError } from '../errors.ts'
@@ -193,7 +193,7 @@ export class ProjectService {
 
   async listMembers(projectId: string): Promise<ProjectMember[]> {
     const rows = await this.db
-      .select({ userId: user.id, name: user.name, email: user.email, role: projectMembers.role, groupId: projectMembers.groupId, groupName: userGroups.name })
+      .select({ userId: user.id, name: user.name, username: user.username, email: user.email, role: projectMembers.role, groupId: projectMembers.groupId, groupName: userGroups.name })
       .from(projectMembers)
       .innerJoin(user, eq(user.id, projectMembers.userId))
       .leftJoin(userGroups, eq(userGroups.id, projectMembers.groupId))
@@ -213,23 +213,25 @@ export class ProjectService {
     return row.groupId ? (row.name ?? '') : null
   }
 
-  async addMember(projectId: string, email: string, role: Exclude<ProjectRole, 'owner'>): Promise<ProjectMember> {
-    const [target] = await this.db.select().from(user).where(eq(user.email, email.toLowerCase()))
-    if (!target) throw new NotFoundError(`No ColTex user with email ${email}`)
+  async addMember(projectId: string, { userId, username, email, role }: AddMemberBody): Promise<ProjectMember> {
+    const match = userId ? eq(user.id, userId) : username ? eq(user.username, username.toLowerCase()) : eq(user.email, email!.toLowerCase())
+    const [target] = await this.db.select().from(user).where(match)
+    if (!target || target.banned) throw new NotFoundError('Account not found')
+    const member = { userId: target.id, name: target.name, username: target.username, email: target.email, role, viaGroup: null }
     // Someone who has the project through a group is added on their own: group changes no longer touch them.
     const converted = await this.db
       .update(projectMembers)
       .set({ role, groupId: null })
       .where(and(eq(projectMembers.projectId, projectId), eq(projectMembers.userId, target.id), isNotNull(projectMembers.groupId)))
       .returning()
-    if (converted.length) return { userId: target.id, name: target.name, email: target.email, role, viaGroup: null }
+    if (converted.length) return member
     const inserted = await this.db
       .insert(projectMembers)
       .values({ projectId, userId: target.id, role })
       .onConflictDoNothing()
       .returning()
-    if (inserted.length === 0) throw new ConflictError(`${email} is already a member`)
-    return { userId: target.id, name: target.name, email: target.email, role, viaGroup: null }
+    if (inserted.length === 0) throw new ConflictError(`${target.username} is already a member`)
+    return member
   }
 
   async setMemberRole(projectId: string, userId: string, role: Exclude<ProjectRole, 'owner'>): Promise<void> {

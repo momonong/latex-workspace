@@ -30,7 +30,7 @@ import { UserAvatar } from '@/components/user-avatar'
 import { api } from '@/lib/api'
 import type { SessionUser } from '@/lib/auth'
 import { timeAgo } from '@/lib/format'
-import { plural, t, tk } from '@/lib/i18n'
+import { getLocale, plural, t, tk } from '@/lib/i18n'
 import { ROLE_NAME } from '@/lib/roles'
 import { COLUMN } from '@/lib/table'
 import { navigate } from '@/lib/router'
@@ -78,18 +78,18 @@ export function AdminUsersPage({ user: me }: { user: SessionUser }) {
     return (users ?? []).filter(
       u =>
         (filter === 'all' || (filter === 'manager' ? u.role === 'manager' : u.banned)) &&
-        (!q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)),
+        (!q || u.name.toLowerCase().includes(q) || u.username.includes(q) || u.email?.toLowerCase().includes(q)),
     )
   }, [users, query, filter])
 
   const remove = async (u: ManagedUser) => {
     const ok = await confirmDialog({
       title: t('Delete {name}?', { name: u.name }),
-      description: t('{email} loses access, and projects they own are deleted with their files and history. This cannot be undone.', { email: u.email }),
+      description: t('{email} loses access, and projects they own are deleted with their files and history. This cannot be undone.', { email: '@' + u.username }),
       confirmLabel: t('Delete user'),
       destructive: true,
     })
-    if (ok) await act(() => api.deleteUser(u.id), t('Deleted {email}', { email: u.email }))
+    if (ok) await act(() => api.deleteUser(u.id), t('Deleted {email}', { email: '@' + u.username }))
   }
 
   const team = (u: ManagedUser) => {
@@ -106,7 +106,7 @@ export function AdminUsersPage({ user: me }: { user: SessionUser }) {
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <InputGroup className="w-full max-w-xs bg-card">
-          <InputGroupInput placeholder={t('Search name or email')} value={query} onChange={e => setQuery(e.target.value)} />
+          <InputGroupInput placeholder={getLocale() === 'zh-TW' ? '搜尋使用者名稱、顯示名稱或電子郵件' : 'Search username, name or email'} value={query} onChange={e => setQuery(e.target.value)} />
           <InputGroupAddon>
             <Search />
           </InputGroupAddon>
@@ -170,7 +170,7 @@ export function AdminUsersPage({ user: me }: { user: SessionUser }) {
                             {u.name}
                             {self && <span className="ml-1.5 text-xs font-normal text-muted-foreground">{t('(you)')}</span>}
                           </div>
-                          <div className="truncate text-xs text-muted-foreground">{u.email}</div>
+                          <div className="truncate text-xs text-muted-foreground">@{u.username}{u.email && ' · ' + u.email}</div>
                           {u.banned && (
                             <Badge variant="destructive" className="mt-1 @md:hidden">
                               {t('Suspended')}
@@ -216,12 +216,12 @@ export function AdminUsersPage({ user: me }: { user: SessionUser }) {
                       {manageable && (
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon-sm" aria-label={t('Actions for {email}', { email: u.email })}>
+                            <Button variant="ghost" size="icon-sm" aria-label={t('Actions for {email}', { email: '@' + u.username })}>
                               <MoreHorizontal />
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-52">
-                            <DropdownMenuLabel className="truncate text-xs text-muted-foreground">{u.email}</DropdownMenuLabel>
+                            <DropdownMenuLabel className="truncate text-xs text-muted-foreground">@{u.username}</DropdownMenuLabel>
                             {system && (
                               <DropdownMenuItem onSelect={() => navigate(`/admin/sign-ins?user=${u.id}`)}>
                                 <History /> {t('Sign-ins and devices')}
@@ -303,7 +303,7 @@ export function AdminUsersPage({ user: me }: { user: SessionUser }) {
         onSubmit={async password => {
           const u = resetting!
           setResetting(undefined)
-          await act(() => api.setUserPassword(u.id, password), t('Password changed for {email}', { email: u.email }))
+          await act(() => api.setUserPassword(u.id, password), t('Password changed for {email}', { email: '@' + u.username }))
         }}
       />
     </>
@@ -329,7 +329,7 @@ function ResetPasswordDialog({ user, onClose, onSubmit }: { user?: ManagedUser; 
         <form onSubmit={submit} className="grid gap-5">
           <DialogHeader>
             <DialogTitle>{t('Reset password')}</DialogTitle>
-            <DialogDescription>{t('Set a new password for {email}. Tell them through a channel you trust.', { email: user?.email ?? '' })}</DialogDescription>
+            <DialogDescription>{t('Set a new password for {email}. Tell them through a channel you trust.', { email: user ? '@' + user.username : '' })}</DialogDescription>
           </DialogHeader>
           <Field>
             <FieldLabel htmlFor="new-password">{t('New password')}</FieldLabel>

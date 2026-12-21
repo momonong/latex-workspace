@@ -1,6 +1,6 @@
 // LaTeX Workspace · 2026-12-20 · Account and invitation interface.
 import { useState, type FormEvent } from 'react'
-import { ArrowRight, Mail } from 'lucide-react'
+import { ArrowRight, User } from 'lucide-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
@@ -10,7 +10,7 @@ import { solveChallenge } from 'altcha-lib/v1'
 import type { SignInChallenge } from '@coltex/shared'
 import { authClient } from '@/lib/auth'
 import { authErrorText, signInWaitText } from '@/lib/auth-errors'
-import { t } from '@/lib/i18n'
+import { getLocale, t } from '@/lib/i18n'
 import { AuthLayout } from './AuthLayout'
 import { PasswordInput } from './PasswordInput'
 import { TwoFactorStep } from './TwoFactorStep'
@@ -27,14 +27,16 @@ async function solve(challenge: SignInChallenge): Promise<string | null> {
 export function LoginPage({ onSignedIn }: { onSignedIn: () => void }) {
   return (
     <AuthLayout title={t('Sign in to {name}', { name: 'LaTeX Workspace' })}>
-      <LoginForm onSignedIn={onSignedIn} hint={t('No account? Ask an administrator for an invitation link.')} />
+      <LoginForm onSignedIn={onSignedIn} hint={getLocale()==='zh-TW'
+        ? '訪客請直接開啟作者提供的連結。需要帳號時，請管理員邀請你。'
+        : 'Guests can open the link from the author directly. Ask an administrator for an account invitation.'} />
     </AuthLayout>
   )
 }
 
-/** Email and password sign-in, shared by the login and join pages. */
+/** Username or email and password sign-in, shared by the login and join pages. */
 export function LoginForm({ onSignedIn, hint, submitLabel }: { onSignedIn: () => void; hint?: string; submitLabel?: string }) {
-  const [email, setEmail] = useState('')
+  const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
@@ -44,8 +46,13 @@ export function LoginForm({ onSignedIn, hint, submitLabel }: { onSignedIn: () =>
     e.preventDefault()
     setBusy(true)
     setError(undefined)
-    const attempt = (challenge?: string) =>
-      authClient.signIn.email({ email, password }, challenge ? { headers: { 'x-coltex-challenge': challenge } } : undefined)
+    const login = identifier.trim()
+    const attempt = (challenge?: string) => {
+      const options = challenge ? { headers: { 'x-coltex-challenge': challenge } } : undefined
+      return login.includes('@')
+        ? authClient.signIn.email({ email: login, password }, options)
+        : authClient.signIn.username({ username: login, password }, options)
+    }
     let { data, error } = await attempt()
     // After a few failures the server asks for a proof of work first: done here, then sent again.
     const refused = error as Refusal | null
@@ -77,11 +84,12 @@ export function LoginForm({ onSignedIn, hint, submitLabel }: { onSignedIn: () =>
       <form onSubmit={submit}>
         <FieldGroup>
           <Field>
-            <FieldLabel htmlFor="email">{t('Email')}</FieldLabel>
+            <FieldLabel htmlFor="username">{getLocale() === 'zh-TW' ? '使用者名稱或電子郵件' : 'Username or email'}</FieldLabel>
             <InputGroup className="h-10 bg-card">
-              <InputGroupInput id="email" type="email" autoComplete="email" required placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} />
+              <InputGroupInput id="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required
+                value={identifier} onChange={e => setIdentifier(e.target.value)} />
               <InputGroupAddon>
-                <Mail />
+                <User />
               </InputGroupAddon>
             </InputGroup>
           </Field>

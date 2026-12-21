@@ -1,11 +1,11 @@
 import type { SecretBox } from '../ai/credentials.ts'
 import crypto from 'node:crypto'
-import { and, asc, count, desc, eq, gt, ilike, isNull, or } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gt, ilike, isNull, or, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { customAlphabet } from 'nanoid'
-import { passwordProblem, type InviteRole, type Invite, type InviteInfo, type ManagedUser, type UserMatch, type UserRole } from '@coltex/shared'
+import { passwordProblem, type SetupBody, type InviteRole, type Invite, type InviteInfo, type ManagedUser, type UserMatch, type UserRole } from '@coltex/shared'
 import type { Db } from '../db/client.ts'
-import { aiUserGroups, invites, signInLocks, teamMembers, user } from '../db/schema.ts'
+import { account as credentials, aiUserGroups, invites, signInLocks, teamMembers, user } from '../db/schema.ts'
 import { BadRequestError, ConflictError, ForbiddenError, GoneError, NotFoundError } from '../errors.ts'
 import type { Auth } from './auth.ts'
 
@@ -17,7 +17,7 @@ function hashToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex')
 }
 
-export type NewAccount = { name: string; email: string; password: string }
+type Transaction = Parameters<Parameters<Db['transaction']>[0]>[0]
 
 type Viewer = { id: string; role?: string | null }
 const leader = alias(user, 'leader')
@@ -42,20 +42,14 @@ export class AccountService {
   }
 
   /** Create the first administrator. Only possible while there are no users. */
-  async setup(account: NewAccount): Promise<void> {
-    const client = await this.db.$client.connect()
-    try {
-      const { rows } = await client.query<{ locked: boolean }>('select pg_try_advisory_lock($1) as locked', [SETUP_LOCK_KEY])
+  async setup(account: SetupBody): Promise<string> {
+    return this.db.transaction(async tx => {
+      const { rows } = await tx.execute<{ locked: boolean }>(sql`select pg_try_advisory_xact_lock(${SETUP_LOCK_KEY}) as locked`)
       if (!rows[0]?.locked) throw new ConflictError('Setup is already in progress')
-      try {
-        if (!(await this.needsSetup())) throw new ConflictError('ColTex is already set up')
-        await this.createUser(account, 'admin')
-      } finally {
-        await client.query('select pg_advisory_unlock($1)', [SETUP_LOCK_KEY])
-      }
-    } finally {
-      client.release()
-    }
+      const [existing] = await tx.select({ id: user.id }).from(user).limit(1)
+      if (existing) throw new ConflictError('ColTex is already set up')
+      return (await this.createUser(tx, account, 'admin')).username
+    })
   }
 
   /** Admins invite members into their own team; the system administrator also invites admins. */
@@ -85,28 +79,28 @@ export class AccountService {
   }
 
   /**
-   * Accounts whose name or email contains `query`, for picking someone to
+   * Accounts whose username, name or email contains `query`, for picking someone to
    * share with. Suspended accounts are left out.
    */
   async searchUsers(query: string, limit = 8): Promise<UserMatch[]> {
     const q = `%${query.trim().replace(/[\\%_]/g, c => `\\${c}`)}%`
     return this.db
-      .select({ id: user.id, name: user.name, email: user.email })
+      .select({ id: user.id, name: user.name, username: user.username, email: user.email })
       .from(user)
-      .where(and(or(ilike(user.name, q), ilike(user.email, q)), or(isNull(user.banned), eq(user.banned, false))))
-      .orderBy(asc(user.name))
+      .where(and(or(ilike(user.username, q), ilike(user.name, q), ilike(user.email, q)), or(isNull(user.banned), eq(user.banned, false))))
+      .orderBy(sql`${user.username} = ${query.trim().toLowerCase()} desc`, asc(user.name))
       .limit(limit)
   }
 
   /** All invitations for the system administrator; an admin's own for admins. */
   async listInvites(viewer: Viewer): Promise<Invite[]> {
     const rows = await this.db
-      .select({ invite: invites, usedByEmail: user.email })
+      .select({ invite: invites, usedByUsername: user.username, usedByEmail: user.email })
       .from(invites)
       .leftJoin(user, eq(user.id, invites.usedBy))
       .where(viewer.role === 'admin' ? undefined : eq(invites.createdBy, viewer.id))
       .orderBy(desc(invites.createdAt))
-    return rows.map(r => this.toInvite(r.invite, r.usedByEmail))
+    return rows.map(r => this.toInvite(r.invite, r.usedByEmail, r.usedByUsername))
   }
 
   async revokeInvite(id: string, viewer: Viewer): Promise<void> {
@@ -120,32 +114,29 @@ export class AccountService {
     return { email: row.email, role: row.role, expiresAt: row.expiresAt.toISOString() }
   }
 
-  /** Redeem an invite: claim it atomically, then create the account. */
-  async acceptInvite(token: string, account: NewAccount): Promise<void> {
-    const invite = await this.findUsableInvite(token)
-    if (invite.email && invite.email !== account.email.toLowerCase()) {
-      throw new BadRequestError('This invite is for a different email address')
-    }
-    const [claimed] = await this.db
-      .update(invites)
-      .set({ usedAt: new Date() })
-      .where(and(eq(invites.id, invite.id), isNull(invites.usedAt)))
-      .returning()
-    if (!claimed) throw new GoneError('This invite has already been used')
-    try {
-      const userId = await this.createUser(account, invite.role)
-      await this.db.update(invites).set({ usedBy: userId }).where(eq(invites.id, invite.id))
+  /** Claim and create together. A conflict must not burn the link or leave a partial account. */
+  async acceptInvite(token: string, account: SetupBody): Promise<string> {
+    return this.db.transaction(async tx => {
+      const [invite] = await tx
+        .update(invites)
+        .set({ usedAt: new Date() })
+        .where(and(eq(invites.tokenHash, hashToken(token)), isNull(invites.usedAt), gt(invites.expiresAt, new Date())))
+        .returning()
+      if (!invite) throw new GoneError('This invite link is invalid, expired, or already used')
+      if (invite.email && invite.email !== account.email?.toLowerCase()) {
+        throw new BadRequestError('This invite is for a different email address')
+      }
+      const { id: userId, username } = await this.createUser(tx, account, invite.role)
+      await tx.update(invites).set({ usedBy: userId }).where(eq(invites.id, invite.id))
       // A member an admin invited joins that admin's team, and their AI group unless the invitation chose one.
-      const [creator] = invite.createdBy ? await this.db.select({ role: user.role }).from(user).where(eq(user.id, invite.createdBy)) : []
+      const [creator] = invite.createdBy ? await tx.select({ role: user.role }).from(user).where(eq(user.id, invite.createdBy)) : []
       const team = creator?.role === 'manager' && invite.role === 'user' ? invite.createdBy : null
-      if (team) await this.db.insert(teamMembers).values({ userId, managerId: team }).onConflictDoNothing()
-      const [teamGroup] = team && !invite.aiGroupId ? await this.db.select({ groupId: aiUserGroups.groupId }).from(aiUserGroups).where(eq(aiUserGroups.userId, team)) : []
+      if (team) await tx.insert(teamMembers).values({ userId, managerId: team }).onConflictDoNothing()
+      const [teamGroup] = team && !invite.aiGroupId ? await tx.select({ groupId: aiUserGroups.groupId }).from(aiUserGroups).where(eq(aiUserGroups.userId, team)) : []
       const groupId = invite.aiGroupId ?? teamGroup?.groupId
-      if (groupId) await this.db.insert(aiUserGroups).values({ userId, groupId }).onConflictDoNothing()
-    } catch (err) {
-      await this.db.update(invites).set({ usedAt: null }).where(eq(invites.id, invite.id))
-      throw err
-    }
+      if (groupId) await tx.insert(aiUserGroups).values({ userId, groupId }).onConflictDoNothing()
+      return username
+    })
   }
 
   // ---- Managing accounts: the system administrator everyone, an admin their own team ----
@@ -163,6 +154,7 @@ export class AccountService {
     return rows.map(r => ({
       id: r.u.id,
       name: r.u.name,
+      username: r.u.username,
       email: r.u.email,
       role: (r.u.role ?? 'user') as UserRole,
       banned: !!r.u.banned,
@@ -238,9 +230,9 @@ export class AccountService {
     return { role }
   }
 
-  /** Sign in with email/password and return better-auth's response (carries the session cookie). */
-  signIn(email: string, password: string): Promise<Response> {
-    return this.auth.api.signInEmail({ body: { email: email.toLowerCase(), password }, asResponse: true })
+  /** Establish a session after a successful setup or invitation. */
+  signIn(username: string, password: string): Promise<Response> {
+    return this.auth.api.signInUsername({ body: { username, password }, asResponse: true })
   }
 
   private async findUsableInvite(token: string) {
@@ -252,17 +244,31 @@ export class AccountService {
     return row
   }
 
-  private async createUser(account: NewAccount, role: UserRole): Promise<string> {
-    const email = account.email.toLowerCase()
-    const [existing] = await this.db.select({ id: user.id }).from(user).where(eq(user.email, email))
-    if (existing) throw new ConflictError('An account with this email already exists')
-    const created = await this.auth.api.createUser({
-      body: { email, password: account.password, name: account.name.trim(), role },
-    })
-    return created.user.id
+  // Better Auth's admin.createUser requires an email, even for username logins.
+  // Use its configured password policy and hash, then persist the same credential
+  // shape as the account recovery CLI, in the caller's database transaction.
+  private async createUser(tx: Transaction, account: SetupBody, role: UserRole) {
+    const username = account.username?.toLowerCase() ?? `member-${newInviteId()}`
+    const email = account.email?.toLowerCase() || null
+    const name = account.name ?? account.username ?? username
+    const ctx = await this.auth.$context
+    const password = await ctx.password.hash(account.password)
+    const [created] = await tx
+      .insert(user)
+      .values({ id: crypto.randomUUID(), username, email, name, role })
+      .onConflictDoNothing()
+      .returning({ id: user.id, username: user.username })
+    if (!created) {
+      if (email && (await tx.select({ id: user.id }).from(user).where(eq(user.email, email))).length) {
+        throw new ConflictError('An account with this email already exists')
+      }
+      throw new ConflictError('This username is already taken')
+    }
+    await tx.insert(credentials).values({ id: crypto.randomUUID(), providerId: 'credential', accountId: created.id, userId: created.id, password })
+    return created
   }
 
-  private toInvite(row: typeof invites.$inferSelect, usedByEmail: string | null): Invite {
+  private toInvite(row: typeof invites.$inferSelect, usedByEmail: string | null, usedByUsername: string | null = null): Invite {
     return {
       id: row.id,
       email: row.email,
@@ -271,6 +277,7 @@ export class AccountService {
       expiresAt: row.expiresAt.toISOString(),
       usedAt: row.usedAt?.toISOString() ?? null,
       usedByEmail,
+      usedByUsername,
       aiGroupId: row.aiGroupId,
       token: this.pendingToken(row),
     }

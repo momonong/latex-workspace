@@ -875,6 +875,7 @@ export class AiService {
       .select({
         userId: user.id,
         name: user.name,
+        username: user.username,
         email: user.email,
         role: user.role,
         banned: user.banned,
@@ -896,6 +897,7 @@ export class AiService {
       return {
         userId: r.userId,
         name: r.name,
+        username: r.username,
         email: r.email,
         role: r.role ?? null,
         banned: !!r.banned,

@@ -132,7 +132,8 @@ export type ProjectSummary = z.infer<typeof ProjectSummary>
 export const ProjectMember = z.object({
   userId: z.string(),
   name: z.string(),
-  email: z.string(),
+  username: z.string(),
+  email: z.string().nullable(),
   role: ProjectRole,
   /** Set when they have the project through a group it is shared with, not on their own. */
   viaGroup: z.object({ id: z.string(), name: z.string() }).nullable(),
@@ -149,7 +150,8 @@ export const GroupName = z.string().trim().min(1).max(80)
 export const GroupMember = z.object({
   userId: z.string(),
   name: z.string(),
-  email: z.string(),
+  username: z.string(),
+  email: z.string().nullable(),
   role: z.enum(['owner', 'member']),
   status: z.enum(['invited', 'joined']),
 })
@@ -179,10 +181,16 @@ export const ProjectGroupShare = z.object({
 })
 export type ProjectGroupShare = z.infer<typeof ProjectGroupShare>
 
+// Prefer the immutable id picked in the UI. Also accept a precise username
+// and keep email-based requests from older clients working.
+export const Username = z.string().trim().min(1).max(32).regex(/^[a-zA-Z0-9\p{Script=Han}][a-zA-Z0-9\p{Script=Han}._-]*$/u)
 export const AddMemberBody = z.object({
-  email: z.email(),
+  userId: z.string().min(1).max(128).optional(),
+  username: Username.optional(),
+  email: z.email().optional(),
   role: ProjectRole.exclude(['owner']),
-})
+}).refine(body => [body.userId, body.username, body.email].filter(Boolean).length === 1)
+export type AddMemberBody = z.infer<typeof AddMemberBody>
 
 /**
  * Accounts: members (`user`); admins (`manager`), who each lead a team of the
@@ -200,7 +208,8 @@ export type InviteRole = z.infer<typeof InviteRole>
 export const ManagedUser = z.object({
   id: z.string(),
   name: z.string(),
-  email: z.string(),
+  username: z.string(),
+  email: z.string().nullable(),
   role: UserRole,
   banned: z.boolean(),
   createdAt: z.string(),
@@ -257,7 +266,7 @@ export const SignInEvent = z.object({
   reason: SignInRefusal.nullable(),
   /** The account, when the email belongs to one (null also once it is deleted). */
   user: z.object({ id: z.string(), name: z.string() }).nullable(),
-  /** The email typed in. */
+  /** Account identifier. Email for legacy accounts, username when there is no email. */
   email: z.string(),
   ip: z.string().nullable(),
   place: IpPlace,
@@ -293,7 +302,7 @@ export type AccountSession = z.infer<typeof AccountSession>
 export const UnblockBody = z.object({ ip: z.string().min(2).max(64) })
 
 export const SignInBlocks = z.object({
-  accounts: z.array(z.object({ id: z.string(), name: z.string(), email: z.string(), lockedAt: z.string() })),
+  accounts: z.array(z.object({ id: z.string(), name: z.string(), username: z.string(), email: z.string().nullable(), lockedAt: z.string() })),
   addresses: z.array(z.object({ ip: z.string(), place: IpPlace, until: z.string() })),
 })
 export type SignInBlocks = z.infer<typeof SignInBlocks>
@@ -445,11 +454,14 @@ export const CloudflareBody = z.object({
 })
 export type CloudflareBody = z.infer<typeof CloudflareBody>
 
+// Older clients supplied a name and email instead of choosing a username.
 export const SetupBody = z.object({
-  name: z.string().min(1).max(100),
-  email: z.email(),
+  username: Username.optional(),
+  name: z.string().trim().min(1).max(100).optional(),
+  email: z.union([z.email(), z.literal('')]).optional(),
   password: Password,
-})
+}).refine(body => !!body.username || !!(body.name && body.email))
+export type SetupBody = z.infer<typeof SetupBody>
 
 export const CreateInviteBody = z.object({
   email: z.email().optional(),
@@ -467,6 +479,7 @@ export const Invite = z.object({
   expiresAt: z.string(),
   usedAt: z.string().nullable(),
   usedByEmail: z.string().nullable(),
+  usedByUsername: z.string().nullable(),
   aiGroupId: z.string().nullable(),
   /** For links to a pending invitation (shown to whoever may see it); null once used or expired. */
   token: z.string().nullable(),
@@ -491,8 +504,8 @@ export const AcceptInviteBody = SetupBody
 export const ShareRole = z.enum(['editor', 'reviewer', 'viewer'])
 export type ShareRole = z.infer<typeof ShareRole>
 
-/** An account found while typing a name or email to share with. */
-export const UserMatch = z.object({ id: z.string(), name: z.string(), email: z.string() })
+/** An account found while typing a username, name or email to share with. */
+export const UserMatch = z.object({ id: z.string(), name: z.string(), username: z.string(), email: z.string().nullable() })
 export type UserMatch = z.infer<typeof UserMatch>
 
 export const FileEntry = z.object({
@@ -605,7 +618,7 @@ export const ProjectTemplateState = z
     audience: z.object({
       everyone: z.boolean(),
       groups: z.array(z.object({ id: z.string(), name: z.string() })),
-      users: z.array(z.object({ id: z.string(), name: z.string(), email: z.string() })),
+      users: z.array(UserMatch),
     }),
   })
   .nullable()
@@ -1267,7 +1280,8 @@ export type AiUsageReport = z.infer<typeof AiUsageReport>
 export const AiUserRow = AiUsageTotals.extend({
   userId: z.string(),
   name: z.string(),
-  email: z.string(),
+  username: z.string(),
+  email: z.string().nullable(),
   role: z.string().nullable(),
   banned: z.boolean(),
   lastUsedAt: z.string().nullable(),

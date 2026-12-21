@@ -2,7 +2,7 @@
 
 ## Create an account invitation
 
-Open [Invitations](#/admin/invites). Enter the recipient’s email to limit who can use the link. Choose an ordinary member account for a collaborator and set an expiry. Create the one-time link and send it privately. The site does not send mail.
+For a guest, the project owner can use **Invite guest** in the review edition. For longer-term access, open [Invitations](#/admin/invites), choose a role and expiry, and send the account link privately. Specifying an email fixes that field at registration. The site sends no email and does not verify mailbox ownership.
 
 After registration the project owner still needs to grant project access. See [Collaboration and review](#/help/collaboration).
 
@@ -12,4 +12,4 @@ Use [Manage users](#/admin/users) to check membership. Manage site accounts and 
 
 ---
 
-LaTeX Workspace · 2026-12-20
+LaTeX Workspace · 2026-12-21

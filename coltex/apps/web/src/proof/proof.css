@@ -110,3 +110,25 @@
 @media (pointer:coarse) {
  .pw :where(.pw-head,.pw-bar,.pw-margin,.pw-dialog,.pw-empty,.pa-tools) :is(button,a,select) { min-height:44px; min-width:44px }
 }
+
+/* LaTeX Workspace · guest invitation and responsive edition toolbar. */
+.pw-name span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.pw-version { margin-right:auto; font-weight:550; white-space:nowrap }
+.pw-until { color:var(--muted-foreground); font-size:12px; white-space:nowrap }
+.pw-guest { color:var(--muted-foreground); margin-inline-start:6px; font-weight:400 }
+.pw-bar { flex-shrink:0 }
+.pw-bar > :is(a,button) { white-space:nowrap; flex:none }
+.pw-bar > select { flex:1 1 auto; width:10em; max-width:32em }
+.pw-bar > .pw-copy { margin-right:0 }
+@media (max-width:780px) {
+  .pw-bar:has(>.gl-open) { flex-wrap:wrap; flex-shrink:0 }
+  .pw-bar:has(>.gl-open)>select { flex:1 1 100%; max-width:none }
+  .pw-bar:has(>.gl-open)>a:nth-of-type(2) { margin-right:auto }
+  .pw-bar:has(>.pw-until) { flex-wrap:wrap }
+  .pw-until { order:4; font-size:11px; text-align:right; margin-left:auto }
+}
+@media (max-width:420px) {
+  .pw-bar:has(>.gl-open)>a { font-size:0; gap:0; min-width:40px }
+  .pw-bar:has(>.gl-open)>a svg { display:block }
+  .pw-bar:has(>.gl-open) { column-gap:0 }
+}

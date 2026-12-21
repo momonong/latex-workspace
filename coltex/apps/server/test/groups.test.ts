@@ -14,7 +14,9 @@ describe('groups', () => {
   const api = (method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string, who: string, payload?: unknown) =>
     t.app.inject({ method, url: `/api${url}`, headers: { cookie: cookies[who]! }, ...(payload === undefined ? {} : { payload: payload as object }) })
   const groupsOf = async (who: string) => (await api('GET', '/me/groups', who)).json() as Group[]
-  const canOpen = async (who: string) => (await api('GET', `/projects/${projectId}`, who)).statusCode === 200
+  // LaTeX Workspace · open the edition as a member. The project tree contains private drafts.
+  const canOpen = async (who: string) => (await api('GET', `/proof/${projectId}`, who)).statusCode === 200
+  const draft = async (who: string) => (await api('GET', `/projects/${projectId}`, who)).statusCode
   const members = async () => (await api('GET', `/projects/${projectId}/members`, 'ada')).json() as ProjectMember[]
 
   before(async () => {
@@ -74,12 +76,16 @@ describe('groups', () => {
     assert.equal(await canOpen('bob'), true)
     const cy = (await members()).find(m => m.userId === ids.cy)!
     assert.deepEqual([cy.role, cy.viaGroup?.name], ['viewer', 'Imaging lab'])
-    assert.equal(((await api('GET', `/projects/${projectId}/groups`, 'cy')).json() as ProjectGroupShare[])[0]?.members, 3)
+    assert.equal(await draft('cy'), 403)
+    assert.equal((await api('GET', `/projects/${projectId}/groups`, 'cy')).statusCode, 403)
+    assert.equal(((await api('GET', `/projects/${projectId}/groups`, 'ada')).json() as ProjectGroupShare[])[0]?.members, 3)
 
     await api('PUT', `/projects/${projectId}/groups/${groupId}`, 'ada', { role: 'editor' })
     assert.equal((await members()).find(m => m.userId === ids.cy)?.role, 'editor', 'a new role reaches everyone')
     assert.equal((await members()).find(m => m.userId === ids.ada)?.role, 'owner', 'the owner stays the owner')
 
+    assert.equal(await draft('cy'), 200)
+    assert.equal(((await api('GET', `/projects/${projectId}/groups`, 'cy')).json() as ProjectGroupShare[])[0]?.members, 3)
     // Someone who joins later gets it; someone who leaves loses it.
     await api('POST', `/groups/${groupId}/invites`, 'bob', { userId: ids.dee })
     assert.equal(await canOpen('dee'), false, 'not before accepting')
@@ -100,6 +106,7 @@ describe('groups', () => {
     assert.equal((await api('DELETE', `/projects/${projectId}/groups/${groupId}`, 'ada')).statusCode, 204)
     assert.equal(await canOpen('bob'), false, 'the group’s other members lose it')
     assert.equal(await canOpen('cy'), true, 'cy was added on their own')
+    assert.equal(await draft('cy'), 403, 'individual reviewers still cannot read the draft')
   })
 
   test('removing someone added by hand leaves them what a group gives; deleting a group takes it away', async () => {

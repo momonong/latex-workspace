@@ -19,7 +19,7 @@ import { api } from '@/lib/api'
 import { authClient, type SessionUser } from '@/lib/auth'
 import { defaultHue, hueColor, showOwnAvatarHue } from '@/lib/avatar-colors'
 import { authErrorText } from '@/lib/auth-errors'
-import { t } from '@/lib/i18n'
+import { getLocale, t } from '@/lib/i18n'
 import { ROLE_NAME } from '@/lib/roles'
 import { cn } from '@/lib/utils'
 
@@ -80,6 +80,7 @@ function AvatarColorPicker({ user }: { user: SessionUser }) {
 }
 
 function ProfileCard({ user }: { user: SessionUser }) {
+  const zh = getLocale() === 'zh-TW'
   const [name, setName] = useState(user.name)
   const [busy, setBusy] = useState(false)
   const changed = name.trim() !== user.name && name.trim() !== ''
@@ -102,9 +103,9 @@ function ProfileCard({ user }: { user: SessionUser }) {
         <CardContent>
           <div className="mb-5 flex items-center gap-3">
             <UserAvatar id={user.id} name={name || user.name} className="size-12 rounded-xl text-base" />
-            <div className="grid text-sm">
-              <span className="font-medium">{user.name}</span>
-              <span className="text-muted-foreground">{user.email}</span>
+            <div className="grid min-w-0 text-sm">
+              <span className="truncate font-medium">{user.name}</span>
+              <span className="truncate text-muted-foreground">@{user.username}</span>
             </div>
             <Badge variant={user.role === 'admin' ? 'default' : 'secondary'} className="ml-auto">
               {user.role === 'admin' && <ShieldCheck />}
@@ -113,7 +114,15 @@ function ProfileCard({ user }: { user: SessionUser }) {
           </div>
           <FieldGroup>
             <Field>
-              <FieldLabel htmlFor="settings-name">{t('Name')}</FieldLabel>
+              <FieldLabel htmlFor="settings-username">{zh ? '使用者名稱' : 'Username'}</FieldLabel>
+              <InputGroup>
+                <InputGroupInput id="settings-username" value={user.username ?? ''} readOnly />
+                <InputGroupAddon>@</InputGroupAddon>
+              </InputGroup>
+              <FieldDescription>{zh ? '登入時使用這個名稱，不必加 @。' : 'Use this username to sign in, without the @.'}</FieldDescription>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="settings-name">{zh ? '顯示名稱' : 'Display name'}</FieldLabel>
               <InputGroup>
                 <InputGroupInput id="settings-name" autoComplete="name" required value={name} onChange={e => setName(e.target.value)} />
                 <InputGroupAddon>
@@ -122,9 +131,9 @@ function ProfileCard({ user }: { user: SessionUser }) {
               </InputGroup>
             </Field>
             <Field data-disabled>
-              <FieldLabel htmlFor="settings-email">{t('Email')}</FieldLabel>
+              <FieldLabel htmlFor="settings-email">{t('Email (optional)')}</FieldLabel>
               <InputGroup data-disabled>
-                <InputGroupInput id="settings-email" value={user.email} readOnly disabled />
+                <InputGroupInput id="settings-email" value={user.email ?? ''} placeholder={zh ? '未填寫' : 'Not provided'} readOnly disabled />
                 <InputGroupAddon>
                   <Mail />
                 </InputGroupAddon>

@@ -2,6 +2,7 @@ import { relations, sql } from 'drizzle-orm'
 import {
   bigint,
   boolean,
+  check,
   customType,
   doublePrecision,
   index,
@@ -38,7 +39,8 @@ const timestamps = {
 export const user = pgTable('user', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
-  email: text('email').notNull().unique(),
+  username: text('username').notNull().unique(),
+  email: text('email').unique(),
   emailVerified: boolean('email_verified').notNull().default(false),
   image: text('image'),
   // admin plugin
@@ -50,6 +52,7 @@ export const user = pgTable('user', {
   twoFactorEnabled: boolean('two_factor_enabled').default(false),
   ...timestamps,
 }, t => [
+  check('user_username_lowercase', sql`${t.username} = lower(${t.username} COLLATE "C")`),
   // There is one system administrator: the index refuses a second, whatever path tries.
   uniqueIndex('user_one_system_admin_idx').on(sql`(true)`).where(sql`${t.role} = 'admin'`),
 ])

@@ -3,7 +3,7 @@ import { X } from 'lucide-react'
 import type { TemplateField, UserMatch } from '@coltex/shared'
 import { api } from '@/lib/api'
 import { authClient } from '@/lib/auth'
-import { t } from '@/lib/i18n'
+import { getLocale, t } from '@/lib/i18n'
 import { TEMPLATE_FIELDS } from '@/lib/template-fields'
 import { PersonPicker } from './person-picker'
 import { Badge } from './ui/badge'
@@ -92,7 +92,7 @@ export function AudienceEditor({ value, onChange }: { value: AudienceDraft; onCh
               onChange={setText}
               required={false}
               exclude={exclude}
-              placeholder={t('Add someone by name or email')}
+              placeholder={getLocale() === 'zh-TW' ? '使用者名稱、顯示名稱或電子郵件' : 'Username, display name or email'}
               onPick={p => {
                 if (p.kind !== 'user') return
                 setText('')

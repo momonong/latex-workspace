@@ -1,5 +1,5 @@
 import { PASSWORD_PROBLEM } from '@coltex/shared'
-import { plural, t } from './i18n.ts'
+import { getLocale, plural, t } from './i18n.ts'
 
 /**
  * Errors on the pages people see before they are in (sign-in, first-run
@@ -10,7 +10,16 @@ import { plural, t } from './i18n.ts'
 export function authErrorText(message: string): string {
   switch (message) {
     case 'Invalid email or password':
-      return t('Invalid email or password')
+    case 'Invalid username or password':
+      return getLocale() === 'zh-TW' ? '使用者名稱、電子郵件或密碼不正確' : 'Invalid username, email or password'
+    case 'This username is already taken':
+      return getLocale() === 'zh-TW' ? '這個使用者名稱已有人使用，請換一個。' : 'This username is already taken. Choose a different one.'
+    case 'Username is too short':
+    case 'Username is too long':
+    case 'Username is invalid':
+      return getLocale() === 'zh-TW' ? '使用者名稱格式不正確' : 'Invalid username'
+    case 'Invalid email address':
+      return getLocale() === 'zh-TW' ? '請填寫有效的電子郵件或留空。' : 'Enter a valid email or leave it blank.'
     case 'Too many requests. Please try again later.':
       return t('Too many requests. Please try again later.')
     case 'You have been banned from this application':

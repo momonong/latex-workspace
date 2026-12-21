@@ -76,6 +76,7 @@ function settingsPage(route: string, user: SessionUser): ReactNode {
   return <AccountSettingsPage user={user} />
 }
 
+const GuestPage = lazy(() => import('./proof/GuestPage.tsx'))
 const ProofPage = lazy(() => import('./proof/ProofPage.tsx'))
 
 function ProjectEntry({id, user, pdf}: {id:string; user:SessionUser; pdf:boolean}) {
@@ -96,6 +97,13 @@ function ProjectEntry({id, user, pdf}: {id:string; user:SessionUser; pdf:boolean
 
 function Routes() {
   const route = useHashRoute()
+  if (route.startsWith('/guest/')) return <Suspense fallback={<Loading />}>
+    <GuestPage key={route} path={route.slice('/guest/'.length)}/>
+  </Suspense>
+  return <AccountRoutes route={route}/>
+}
+
+function AccountRoutes({route}:{route:string}) {
   const session = authClient.useSession()
   const [needsSetup, setNeedsSetup] = useState<boolean>()
   const sessionLoaded = useRef(false)

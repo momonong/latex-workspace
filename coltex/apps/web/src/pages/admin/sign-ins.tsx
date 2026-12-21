@@ -38,7 +38,7 @@ function Blocks({ blocks, onChange }: { blocks: SignInBlocks; onChange: () => vo
             <Lock className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
             <button type="button" className="min-w-0 text-left" onClick={() => navigate(`/admin/sign-ins?user=${a.id}`)}>
               <span className="block truncate font-medium hover:underline">{a.name}</span>
-              <span className="block truncate text-xs text-muted-foreground">{a.email}</span>
+              <span className="block truncate text-xs text-muted-foreground">@{a.username}</span>
             </button>
             <span className="text-sm text-muted-foreground">{t('Locked {time}', { time: timeAgo(a.lockedAt) })}</span>
             <Button variant="outline" size="sm" className="ml-auto" onClick={() => void act(() => api.unlockUser(a.id), t('Unlocked {name}', { name: a.name }))}>
@@ -163,7 +163,7 @@ export function AdminSignInsPage() {
           {person && <UserAvatar id={person.id} name={person.name} className="shrink-0" />}
           <div className="min-w-0">
             <div className="truncate font-medium">{person?.name ?? userId}</div>
-            <div className="truncate text-xs text-muted-foreground">{person?.email}</div>
+            <div className="truncate text-xs text-muted-foreground">{person && '@' + person.username}</div>
           </div>
           {locked && (
             <>

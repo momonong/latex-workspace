@@ -1,6 +1,8 @@
 // LaTeX Workspace · 2026-12-20
 import type {
   AiConversation,
+  SetupBody,
+  AddMemberBody,
   AiSaveProposedSkill,
   AiSkill,
   AiSkillBody,
@@ -147,9 +149,9 @@ const filesUrl = (id: string, path: string) => `/api/projects/${id}/files/${enco
 export const api = {
   // ---- Accounts ----
   setupStatus: () => request<{ needsSetup: boolean; language: string | null }>('/api/setup'),
-  setup: (body: { name: string; email: string; password: string }) => request<unknown>('/api/setup', json('POST', body)),
+  setup: (body: SetupBody) => request<unknown>('/api/setup', json('POST', body)),
   inviteInfo: (token: string) => request<InviteInfo>(`/api/invites/${encodeURIComponent(token)}`),
-  acceptInvite: (token: string, body: { name: string; email: string; password: string }) =>
+  acceptInvite: (token: string, body: SetupBody) =>
     request<unknown>(`/api/invites/${encodeURIComponent(token)}/accept`, json('POST', body)),
   instance: () => request<InstanceInfo>('/api/instance'),
   listInvites: () => request<Invite[]>('/api/admin/invites'),
@@ -223,8 +225,8 @@ export const api = {
     request<ProjectMeta>(`/api/projects/${id}`, json('PATCH', patch)),
 
   listMembers: (id: string) => request<ProjectMember[]>(`/api/projects/${id}/members`),
-  addMember: (id: string, email: string, role: Exclude<ProjectRole, 'owner'>) =>
-    request<ProjectMember>(`/api/projects/${id}/members`, json('POST', { email, role })),
+  addMember: (id: string, body: AddMemberBody) =>
+    request<ProjectMember>(`/api/projects/${id}/members`, json('POST', body)),
   setMemberRole: (id: string, userId: string, role: Exclude<ProjectRole, 'owner'>) =>
     request<void>(`/api/projects/${id}/members/${encodeURIComponent(userId)}`, json('PATCH', { role })),
   removeMember: (id: string, userId: string) =>

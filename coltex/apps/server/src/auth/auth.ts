@@ -4,11 +4,12 @@ import { betterAuth } from 'better-auth'
 import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { admin } from 'better-auth/plugins/admin'
+import { username } from 'better-auth/plugins/username'
 import { twoFactor } from 'better-auth/plugins/two-factor'
 import { createAccessControl } from 'better-auth/plugins/access'
 import { adminAc, defaultStatements, userAc } from 'better-auth/plugins/admin/access'
 import { and, count, eq, ne } from 'drizzle-orm'
-import { passwordProblem } from '@coltex/shared'
+import { passwordProblem, Username } from '@coltex/shared'
 import type { Db } from '../db/client.ts'
 import * as schema from '../db/schema.ts'
 
@@ -43,7 +44,7 @@ export type AuthOptions = {
 }
 
 /**
- * Set while better-auth handles a sign-in (auth/fastify.ts). For an email without an account it
+ * Set while better-auth handles a sign-in (auth/fastify.ts). For an unknown login it
  * still hashes the password typed, so that answer takes as long as a wrong password; the password
  * rules must not reject it then, or a weak password would tell that there is no such account.
  */
@@ -57,6 +58,8 @@ export function createAuth({ db, secret, baseURL, trustedOrigins, extraOrigins, 
     baseURL,
     basePath: '/api/auth',
     secret,
+    // Keep account creation invite-only. Username availability is not public.
+    disabledPaths: ['/is-username-available', '/admin/create-user'],
     // Same-origin requests are always fine (the address the server was reached at, as
     // the Fastify bridge builds the request URL), so LAN, Tailscale or any other
     // address works without listing it; a page elsewhere still can't sign anyone in.
@@ -87,6 +90,11 @@ export function createAuth({ db, secret, baseURL, trustedOrigins, extraOrigins, 
       // There is one system administrator (the database's unique index is the backstop):
       // the role is given only by the first-run setup, while nobody has it.
       before: createAuthMiddleware(async ctx => {
+        // Requests reaching Better Auth by a noncanonical URL must not bypass
+        // the Fastify bridge's lock, rate and challenge checks.
+        if (ctx.request && (ctx.path === '/sign-in/username' || ctx.path === '/sign-in/email') && !signingIn.getStore()) {
+          throw new APIError('BAD_REQUEST', { message: 'Invalid sign-in path' })
+        }
         if (!ROLE_PATHS.has(ctx.path)) return
         const body = (ctx.body ?? {}) as { role?: unknown; userId?: unknown; data?: { role?: unknown } }
         const roles = [body.role, body.data?.role].flat()
@@ -94,6 +102,17 @@ export function createAuth({ db, secret, baseURL, trustedOrigins, extraOrigins, 
         const others = typeof body.userId === 'string' ? ne(schema.user.id, body.userId) : undefined
         const [row] = await db.select({ n: count() }).from(schema.user).where(and(eq(schema.user.role, 'admin'), others))
         if (row!.n > 0) throw new APIError('FORBIDDEN', { message: 'There is only one system administrator' })
+      }),
+      after: createAuthMiddleware(async ctx => {
+        // Better Auth uses email as the TOTP app label. For username-only
+        // accounts substitute the real username, leaving the secret intact.
+        if (ctx.path !== '/two-factor/enable' && ctx.path !== '/two-factor/get-totp-uri') return
+        const account = ctx.context.session?.user as { username?: string; email?: string | null } | undefined
+        const result = ctx.context.returned as { totpURI?: string } | undefined
+        if (account?.email || !account?.username || !result?.totpURI) return
+        const uri = new URL(result.totpURI)
+        uri.pathname = '/' + encodeURIComponent(uri.searchParams.get('issuer') || 'ColTex') + ':' + encodeURIComponent(account.username)
+        return ctx.json({ ...result, totpURI: uri.toString() })
       }),
     },
     databaseHooks: {
@@ -111,6 +130,13 @@ export function createAuth({ db, secret, baseURL, trustedOrigins, extraOrigins, 
       },
     },
     plugins: [
+      username({
+        displayUsername: false,
+        immutableUsername: true,
+        minUsernameLength: 1,
+        maxUsernameLength: 32,
+        usernameValidator: value => Username.safeParse(value).success && value === value.trim(),
+      }),
       admin({ defaultRole: 'user', adminRoles: ['admin'], ac, roles: ROLES }),
       // Two-step verification, for whoever turns it on (Settings → Account): an authenticator
       // app and 10 recovery codes; "trust this device" skips it there for 30 days.

@@ -13,6 +13,8 @@ import '@/components/author.css'
 import { ProofPdf } from './ProofPdf'
 import { Article } from './Article'
 import './proof.css'
+import { ChangeSummary } from './ChangeSummary'
+import { GuestLinks } from './GuestLinks'
 
 type Form = { mode:'publish'|'reply'|'comment'|'suggest'; target?:ProofTarget; initial?:string; note?:string }
 const post = <T,>(url:string,body:unknown) => request<T>(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)})
@@ -30,13 +32,17 @@ const stateLabel = {
 const pending = (n:ProofNote) => ['open','check','applying'].includes(n.state)
 const explain = (e:unknown,zh:boolean) => e instanceof ApiError ? e.message : zh?'無法連線，請重新整理。':'Could not connect. Refresh to retry.'
 
-export default function ProofPage({id,user}:{id:string;user:SessionUser}) {
+type ReviewView = ProofView & {guest?:{label:string;expiresAt:string}}
+type PageProps = {id:string;user:Pick<SessionUser,'id'>} &
+  ({guest:true;onEnded:()=>void} | {guest?:false;onEnded?:never})
+
+export default function ProofPage({id,user,guest,onEnded}:PageProps) {
   const zh=useLocale()==='zh-TW'
   const label=(key:Action)=>actionLabel[key]?.[zh?0:1] ?? key
-  const base=`/api/proof/${id}`
+  const base=(guest?'/api/guest/':'/api/proof/')+id
   const narrow=useMediaQuery('(max-width: 960px)')
   const panes=useAuthorView('proof-'+user.id,id,narrow)
-  const [view,setView]=useState<ProofView>()
+  const [view,setView]=useState<ReviewView>()
   const [error,setError]=useState('')
   const [busy,setBusy]=useState(false)
   const [draft,setDraft]=useState<Form>()
@@ -51,20 +57,22 @@ export default function ProofPage({id,user}:{id:string;user:SessionUser}) {
   const refresh=useCallback(async (edition=selected.current)=>{
     const serial=++ticket.current
     try {
-      const v=await request<ProofView>(base+(edition?'?edition='+edition:''))
+      const v=await request<ReviewView>(base+(!guest && edition?'?edition='+edition:''),{signal:AbortSignal.timeout(15000)})
       if(serial!==ticket.current) return
       selected.current=v.edition?.id ?? ''
       setView(v)
       setError('')
     } catch(e) {
       if(serial!==ticket.current) return
-      if(e instanceof ApiError && [403,404].includes(e.status)){
+      if(e instanceof ApiError && [401,403,404,410].includes(e.status)){
+        if (guest) onEnded()
+        setDraft(undefined)
         setView(undefined)
         selected.current=''
       }
       setError(explain(e,zh))
     }
-  },[base,zh])
+  },[base,zh,guest,onEnded])
   useEffect(()=>{
     void refresh()
     return ()=>{++ticket.current}
@@ -74,10 +82,28 @@ export default function ProofPage({id,user}:{id:string;user:SessionUser}) {
   const author=owner || view?.role==='editor'
   const edition=view?.edition
   useEffect(()=>{
-    if(busy||draft||(viewer && edition)) return
-    const timer=setInterval(()=>{if(!document.hidden) void refresh()},8000)
-    return ()=>clearInterval(timer)
-  },[busy,draft,viewer,edition,refresh])
+    if(busy || (!guest && (draft || (viewer && edition)))) return
+    const check=()=>{if(!document.hidden) void refresh()}
+    const timer=setInterval(check,8000)
+    if (guest) document.addEventListener('visibilitychange',check)
+    return ()=>{
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange',check)
+    }
+  },[busy,draft,guest,viewer,edition?.id,refresh])
+  const expiresAt=view?.guest?.expiresAt
+  useEffect(()=>{
+    if (!guest || !expiresAt) return
+    // Do not leave a previously loaded review open past expiry if the network drops.
+    const now=()=>Date.parse(expiresAt)-Date.now()
+    const check=()=>{if(now()<=0) onEnded()}
+    const timer=setInterval(check,1000)
+    document.addEventListener('visibilitychange',check)
+    return ()=>{
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange',check)
+    }
+  },[guest,expiresAt,onEnded])
   const layout=viewer?'pdf':panes.layoutPref
   const resource=base+'/'+edition?.id
   const positionKey=panes.project+':'+edition?.id
@@ -104,7 +130,10 @@ export default function ProofPage({id,user}:{id:string;user:SessionUser}) {
         await refresh()
       }
       setDraft(undefined)
-    }catch(e){setError(explain(e,zh))}
+    }catch(e){
+      if(guest && e instanceof ApiError && e.status===403) await refresh()
+      setError(explain(e,zh))
+    }
     finally{setBusy(false)}
   }
   function compose(target:ProofTarget,mode:'suggest'|'comment',initial?:string){
@@ -115,12 +144,13 @@ export default function ProofPage({id,user}:{id:string;user:SessionUser}) {
     <Send/>{label('publish')}</button>
   const notes=view?.notes ?? []
   const open=notes.filter(pending).length
+  const by=(e:ProofNote['events'][number])=><><bdi>{e.name}</bdi>{e.actor.startsWith('guest:') && <small className="pw-guest">{zh?'訪客':'Guest'}</small>}</>
   return <main className="pw author-workspace">
     <header className="pw-head">
-      <a href={author?'#/project/'+id:'#/'} className="pw-back" aria-label={author?(zh?'返回草稿':'Back to draft'):(zh?'所有專案':'Projects')}>
-        <ArrowLeft/><LogoMark/></a>
+      {guest?<LogoMark/>:<a href={author?'#/project/'+id:'#/'} className="pw-back" aria-label={author?(zh?'返回草稿':'Back to draft'):(zh?'所有專案':'Projects')}>
+        <ArrowLeft/><LogoMark/></a>}
       <div className="pw-name"><strong>{view?.name ?? 'LaTeX Workspace'}</strong>
-        <span>{viewer?(zh?'閱讀':'Reading'):zh?'送審與討論':'Review'}</span></div>
+        <span>{view?.guest && <><bdi>{view.guest.label}</bdi> · </>}{viewer?(zh?'閱讀':'Reading'):zh?'送審與討論':'Review'}</span></div>
       {edition && !viewer && <nav aria-label={zh?'版面':'Layout'}>
         <button aria-pressed={layout==='editor'} onClick={()=>panes.changeLayout('editor')}><BookOpenText/>{zh?'文章':'Article'}</button>
         {!narrow && <button aria-pressed={layout==='split'} onClick={()=>panes.changeLayout('split')}><Columns2/>{zh?'雙欄':'Split'}</button>}
@@ -143,13 +173,18 @@ export default function ProofPage({id,user}:{id:string;user:SessionUser}) {
     </section>}
     {view && edition && <>
       <div className="pw-bar">
+        {guest?<span className="pw-version">{zh?'第 '+edition.number+' 版':'Edition '+edition.number}</span>:
         <select aria-label={zh?'送審版本':'Edition'} value={edition.id} disabled={busy || !author}
           onChange={e=>{focus(undefined);showClosed(false);void refresh(e.target.value)}}>
           {view.editions.map(e=><option key={e.id} value={e.id}>{e.number} · {e.name}</option>)}
-        </select>
-        <time>{new Date(edition.at).toLocaleDateString(zh?'zh-TW':'en')}</time>
+        </select>}
+        {view.guest?<span className="pw-until">{zh?'到期 ':'Expires '}
+          {new Date(view.guest.expiresAt).toLocaleString(zh?'zh-TW':'en',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</span>:
+          <time>{new Date(edition.at).toLocaleDateString(zh?'zh-TW':'en')}</time>}
         <a href={resource+'/paper.pdf'} download="document.pdf" aria-label={zh?'下載 PDF':'Download PDF'}><Download/>PDF</a>
         {author && <a href={resource+'/source.zip'} download="source.zip" aria-label={zh?'下載原始碼 ZIP':'Download source ZIP'}><Archive/>ZIP</a>}
+        {!viewer && <ChangeSummary view={view} base={base} actorId={user.id} zh={zh}/>}
+        {owner && <GuestLinks key={edition.id} id={id} edition={edition} zh={zh}/>}
         {owner && publish}
       </div>
       <div className="pw-body">
@@ -176,14 +211,14 @@ export default function ProofPage({id,user}:{id:string;user:SessionUser}) {
                 onClick={()=>key==='reply'?setDraft({mode:'reply',target:n.target,note:n.id}):void save({action:key},n.id)}>
                 {key==='accept' && <Check/>}{label(key)}</button>
               return <section key={n.id} className="pw-note">
-                <div><strong>{first.name}</strong><span>{stateLabel[n.state][zh?0:1]}</span></div>
+                <div><strong>{by(first)}</strong><span>{stateLabel[n.state][zh?0:1]}</span></div>
                 <button className="pw-quote" onClick={()=>jump(n.target)}>
                   {n.target.kind!=='prose' && <small>PDF · {zh?'第 '+n.target.page+' 頁':'p. '+n.target.page}</small>}
                   {n.replacement?<><del>{n.target.quote}</del> <ins>{n.replacement}</ins></>:n.target.quote||(zh?'框選區域':'Selected area')}
                 </button>
                 {n.state==='check' && <p>{zh?'請在草稿中核對。此建議不會自動寫入。':'Check this change in the draft. Manual editing is required.'}</p>}
                 {n.events.map((e,i)=>e.action!=='started' && (e.message||i>0)?<p key={i}>
-                  {i>0 && <b>{e.name} · {label(e.action as Action)} </b>}{e.message}</p>:null)}
+                  {i>0 && <b>{by(e)} · {label(e.action as Action)} </b>}{e.message}</p>:null)}
                 {n.state!=='applying' && <footer>
                   {action('reply')}
                   {pending(n) && n.replacement && owner && <>{action(n.state==='check'?'acknowledge':'accept')}{action('reject')}</>}

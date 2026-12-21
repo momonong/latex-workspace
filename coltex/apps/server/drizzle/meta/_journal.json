@@ -302,6 +302,20 @@
       "when": 1797703400000,
       "tag": "0042_workspace_proofs",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797823100000,
+      "tag": "0043_username_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797823200000,
+      "tag": "0044_guest_reviews",
+      "breakpoints": true
     }
   ]
 }

@@ -7,7 +7,7 @@ import { confirmDialog } from '@/components/confirm'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Field, FieldLabel } from '@/components/ui/field'
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -17,7 +17,7 @@ import { api } from '@/lib/api'
 import { LinkList } from '@/components/link-list'
 import { timeAgo } from '@/lib/format'
 import type { SessionUser } from '@/lib/auth'
-import { t } from '@/lib/i18n'
+import { getLocale, t } from '@/lib/i18n'
 import { ROLE_NAME } from '@/lib/roles'
 
 function status(i: Invite): { label: string; variant: 'default' | 'secondary' | 'outline' | 'destructive' } {
@@ -103,7 +103,11 @@ export function AdminInvitesPage({ user }: { user: SessionUser }) {
               <form onSubmit={create} className="grid gap-4">
                 <Field>
                   <FieldLabel htmlFor="invite-email">{t('Email (optional)')}</FieldLabel>
-                  <Input id="invite-email" type="email" placeholder="name@university.edu" value={email} onChange={e => setEmail(e.target.value)} />
+                  <Input id="invite-email" type="email" value={email} onChange={e => setEmail(e.target.value)} />
+                  <FieldDescription>
+                    {getLocale() === 'zh-TW' ? '留空即可只用使用者名稱註冊。填寫後會綁定此信箱。系統不寄信，請私下傳送連結。' :
+                      'Leave blank for username-only registration. Otherwise the account must use this email. Send the link privately. No email is sent.'}
+                  </FieldDescription>
                 </Field>
                 <div className="grid grid-cols-2 gap-3">
                   {isAdmin && (
@@ -170,7 +174,7 @@ export function AdminInvitesPage({ user }: { user: SessionUser }) {
                       <div className="truncate font-medium">{i.email ?? t('Anyone with the link')}</div>
                       <div className="truncate text-xs text-muted-foreground">
                         <span className="@md:hidden">{t(ROLE_NAME[i.role] ?? 'Member')} · </span>
-                        {i.usedAt ? t('Used by {email}', { email: i.usedByEmail ?? t('a deleted user') }) : t('Expires {when}', { when: timeAgo(i.expiresAt) })}
+                        {i.usedAt ? t('Used by {email}', { email: i.usedByUsername ? '@' + i.usedByUsername : t('a deleted user') }) : t('Expires {when}', { when: timeAgo(i.expiresAt) })}
                       </div>
                     </TableCell>
                     <TableCell className="@max-md:hidden">{t(ROLE_NAME[i.role] ?? 'Member')}</TableCell>

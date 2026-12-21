@@ -27,21 +27,21 @@
  *       the Cloudflare dashboard (the token from the argument,
  *       $CF_TUNNEL_TOKEN, or typed in). Runs next to the server, like tailscale.
  *
- *   node src/cli.ts system-admin <email>
+ *   node src/cli.ts system-admin <username | email>
  *       Make that account the system administrator (the previous one becomes
  *       an admin). Runs next to the server, like tailscale.
  *
- *   node src/cli.ts reset-password <email>
+ *   node src/cli.ts reset-password <username | email>
  *       Set a new password for that account (typed in twice, or from
  *       COLTEX_NEW_PASSWORD) and sign it out everywhere. For a system
  *       administrator who forgot theirs. Runs next to the server, like tailscale.
  *
- *   node src/cli.ts reset-2fa <email>
+ *   node src/cli.ts reset-2fa <username | email>
  *       Turn off two-step verification for that account (lost phone and
  *       recovery codes, or a restore without the instance secret); they sign
  *       in with their password and can turn it on again. Runs next to the server.
  *
- *   node src/cli.ts unlock <email | address>
+ *   node src/cli.ts unlock <username | email | address>
  *       Open an account locked after failed sign-ins (also the system
  *       administrator's own), or an address blocked for a day. Runs next to the server.
  */
@@ -340,17 +340,22 @@ async function cloudflare(action = 'status', value?: string): Promise<void> {
   }
 }
 
+function accountMatches(identifier: string) {
+  const value = identifier.trim().toLowerCase()
+  return eq(value.includes('@') ? user.email : user.username, value)
+}
+
 /**
  * Make an account the system administrator (there is one): the previous one
  * becomes an admin. For handing the instance over, or getting back in when
  * that account is lost. Works with the server running.
  */
 async function systemAdmin(email: string | undefined): Promise<void> {
-  if (!email) throw new Error('Usage: node src/cli.ts system-admin <email>')
+  if (!email) throw new Error('Usage: node src/cli.ts system-admin <username | email>')
   const db = createDb(config.databaseUrl)
   try {
-    const [target] = await db.select({ id: user.id, name: user.name, role: user.role }).from(user).where(eq(user.email, email.trim().toLowerCase()))
-    if (!target) throw new NotFoundError(`No account with the email ${email}`)
+    const [target] = await db.select({ id: user.id, name: user.name, role: user.role }).from(user).where(accountMatches(email))
+    if (!target) throw new NotFoundError(`No account for ${email}`)
     if (target.role === 'admin') {
       console.log(`${target.name} is already the system administrator`)
       return
@@ -436,11 +441,11 @@ async function serverLog(msg: string): Promise<void> {
 }
 
 async function resetPassword(email: string | undefined): Promise<void> {
-  if (!email) throw new Error('Usage: node src/cli.ts reset-password <email>')
+  if (!email) throw new Error('Usage: node src/cli.ts reset-password <username | email>')
   const db = createDb(config.databaseUrl)
   try {
-    const [target] = await db.select({ id: user.id, name: user.name }).from(user).where(eq(user.email, email.trim().toLowerCase()))
-    if (!target) throw new NotFoundError(`No account with the email ${email}`)
+    const [target] = await db.select({ id: user.id, name: user.name }).from(user).where(accountMatches(email))
+    if (!target) throw new NotFoundError(`No account for ${email}`)
     let password = process.env.COLTEX_NEW_PASSWORD
     if (!password) {
       password = await askHidden(`New password for ${target.name}: `)
@@ -472,12 +477,12 @@ async function resetPassword(email: string | undefined): Promise<void> {
 }
 
 async function resetTwoFactor(email: string | undefined): Promise<void> {
-  if (!email) throw new Error('Usage: node src/cli.ts reset-2fa <email>')
+  if (!email) throw new Error('Usage: node src/cli.ts reset-2fa <username | email>')
   const db = createDb(config.databaseUrl)
   try {
     const address = email.trim().toLowerCase()
-    const [target] = await db.select({ id: user.id, name: user.name, on: user.twoFactorEnabled }).from(user).where(eq(user.email, address))
-    if (!target) throw new NotFoundError(`No account with the email ${email}`)
+    const [target] = await db.select({ id: user.id, name: user.name, on: user.twoFactorEnabled }).from(user).where(accountMatches(address))
+    if (!target) throw new NotFoundError(`No account for ${email}`)
     if (!target.on) {
       console.log(`Two-step verification is not on for ${target.name}`)
       return
@@ -495,7 +500,7 @@ async function resetTwoFactor(email: string | undefined): Promise<void> {
 }
 
 async function unlock(what: string | undefined): Promise<void> {
-  if (!what) throw new Error('Usage: node src/cli.ts unlock <email | address>')
+  if (!what) throw new Error('Usage: node src/cli.ts unlock <username | email | address>')
   const db = createDb(config.databaseUrl)
   const redis = new Redis(config.redisUrl, { maxRetriesPerRequest: 2 })
   try {
@@ -506,8 +511,8 @@ async function unlock(what: string | undefined): Promise<void> {
       console.log((await guard.unblock(target)) ? `${target} can sign in again` : `${target} was not blocked`)
       return
     }
-    const [account] = await db.select({ id: user.id, name: user.name }).from(user).where(eq(user.email, target.toLowerCase()))
-    if (!account) throw new NotFoundError(`No account with the email ${what}`)
+    const [account] = await db.select({ id: user.id, name: user.name }).from(user).where(accountMatches(target))
+    if (!account) throw new NotFoundError(`No account for ${what}`)
     const was = await guard.unlock(account.id)
     if (was) await serverLog(`Account unlocked from the command line: ${target.toLowerCase()}`)
     console.log(was ? `${account.name}'s account is unlocked` : `${account.name}'s account was not locked (its failure count is cleared)`)
@@ -528,7 +533,7 @@ try {
   else if (command === 'reset-2fa') await resetTwoFactor(args[0])
   else if (command === 'unlock') await unlock(args[0])
   else {
-    console.error('Commands: restore <backup file>, copy-storage, tailscale [status | up | down | off], cloudflare [status | quick | token [TOKEN] | off], system-admin <email>, reset-password <email>, reset-2fa <email>, unlock <email | address>')
+    console.error('Commands: restore <backup file>, copy-storage, tailscale [status | up | down | off], cloudflare [status | quick | token [TOKEN] | off], system-admin <username | email>, reset-password <username | email>, reset-2fa <username | email>, unlock <username | email | address>')
     process.exitCode = 2
   }
 } catch (err) {
