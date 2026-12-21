@@ -12,7 +12,8 @@ lab(async ({owner})=>{
     p.on('pageerror',e=>errors.push(e.name))
     p.setDefaultTimeout(15000)
   }
-  const inviteEmail='colleague'+Date.now()+'@lab.example.org'
+  const username='Colleague'+Date.now()
+  const inviteEmail=username.toLowerCase()+'@lab.example.org'
   const admin=await owner.newPage()
   observe(admin)
   step='create a single-use account invitation'
@@ -28,28 +29,30 @@ lab(async ({owner})=>{
   observe(p)
   step='redeem in separate browser context'
   await p.goto(link)
-  await p.locator('#name').fill('Test colleague')
+  await p.locator('#username').fill(username)
   assert(await p.locator('#email').inputValue()===inviteEmail)
   const pw=randomBytes(28).toString('base64url')+'7Zg'
   await p.locator('#password').fill(pw)
   await p.locator('#confirm').fill(pw)
   await button(p,'Create account').click()
-  await p.locator('#name').waitFor({state:'hidden'})
-  assert((await get(guest,'/auth/get-session')).user.email===inviteEmail)
+  await p.locator('#username').waitFor({state:'hidden'})
+  const created=(await get(guest,'/auth/get-session')).user
+  assert(created.email===inviteEmail && created.username===username.toLowerCase())
   step='create project and share through default role'
   const id=await project(owner,'Collaborator onboarding',[])
   const a=await enter(owner,id)
   observe(a)
   await button(a,'Share').click()
   const dialog=a.getByRole('dialog')
-  await dialog.locator('input').first().fill(inviteEmail)
+  await dialog.locator('input').first().fill(username)
+  await dialog.getByRole('option').filter({hasText:username.toLowerCase()}).click()
   await dialog.getByText('Can review',{exact:true}).first().waitFor()
   const [res]=await Promise.all([a.waitForResponse(r=>r.request().method()==='POST' && r.url().endsWith('/members')),button(dialog,'Add').click()])
   assert(res.ok())
   assert.equal((await get(guest,'/proof/'+id+'/role')).role,'reviewer')
   step='link opens latest edition and hides draft'
   await owner.grantPermissions(['clipboard-read','clipboard-write'],{origin:base})
-  await button(dialog,'Copy review link').click()
+  await button(dialog,'Copy member review link').click()
   const shared=await a.evaluate(()=>navigator.clipboard.readText())
   assert(shared===base+'/#/proof/'+id)
   await p.goto(shared)
@@ -64,7 +67,7 @@ lab(async ({owner})=>{
   await button(p,'Send').click()
   await p.locator('.pw-note').waitFor()
   const note=(await get(owner,'/proof/'+id)).notes[0]
-  assert(note.events[0].name==='Test colleague' && !note.replacement)
+  assert(note.events[0].name===username && !note.replacement)
   step='read localized help'
   await p.goto(base+'/#/help/collaboration')
   await p.getByRole('heading',{name:'Collaboration and review',exact:true}).waitFor()

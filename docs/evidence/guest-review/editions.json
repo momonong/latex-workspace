@@ -1,0 +1,27 @@
+{
+  "passed": true,
+  "checks": [
+    "Membership and draft permissions",
+    "Edition 1 PDF, ZIP and projected text",
+    "Discussion and PDF coordinates require manual disposition",
+    "Pending suggestions excluded from draft, history, ZIP and compiled PDF",
+    "Withdrawal, overlap, rejection, exact acceptance, no replay and immutable first edition",
+    "Edition 2 published, old discussions and files restricted to authors"
+  ],
+  "deniedByHttpStatus": {
+    "403": 40,
+    "404": 24
+  },
+  "editions": [
+    {
+      "number": 1,
+      "pdf": "6ead7adba0805cabbd0514d208664776a3dc4b2394da868325a1c159538ddb2a",
+      "zip": "03da4eb2461a70fc4a27928e82247e0cc1d64f1150ceefd2a7bbde1225ec26a9"
+    },
+    {
+      "number": 2,
+      "pdf": "c6df85e8077ab7d674105c202a9d7014acf264473f84abdda17afd8d29bc9eaa",
+      "zip": "c37647e16208a6697c062be45eb4b039e3ed5de373290a217f4d44fc89dacf4b"
+    }
+  ]
+}

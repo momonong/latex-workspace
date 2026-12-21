@@ -1,0 +1,21 @@
+# Local testing overlay, after lab.yml and biber.yml. Use a fresh Compose project.
+# Reuse the matching v1 dependencies and TeX runtime, read the current build and migrations.
+services:
+  server:
+    cpus: 0.75
+    volumes:
+      - ./apps/server/src:/app/apps/server/src:ro
+      - ./apps/server/drizzle:/app/apps/server/drizzle:ro
+      - ./packages/shared/src:/app/packages/shared/src:ro
+      - ./apps/web/dist:/app/apps/web/dist:ro
+  postgres:
+    cpus: 0.25
+    mem_limit: 512m
+  valkey:
+    cpus: 0.15
+    mem_limit: 256m
+  compiler:
+    cpus: 0.75
+  loopback:
+    cpus: 0.1
+    logging: {driver: none}

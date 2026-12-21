@@ -1,0 +1,8 @@
+{
+  "passed": true,
+  "invited": true,
+  "default": "reviewer",
+  "draftVisible": false,
+  "authorSawComment": true,
+  "errors": []
+}

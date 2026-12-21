@@ -164,3 +164,18 @@ git archive --format=tar --prefix=latex-workspace/ b7b5f69 -- coltex scripts dep
 ```
 
 檢查[本版收據](../docs/evidence/v1)後按上文的收尾原則只回收本輪實驗。這裡的函式是 `workspace_lab`。上游允許 Reviewer 存取草稿時的舊腳本，不適用於本版審閱權限。
+
+## 2026-12-21 帳號與訪客驗收
+
+使用同版本編譯器及依賴，僅在新的本機 Compose 專案操作。先在目前工作區建置網頁，設定 `COLTEX_URL=http://127.0.0.1:23690` 及全新的合成密碼，並確認回環埠可用。用本機 `coltex/docker-compose.yml` 為第一檔，依序疊加 `evaluation/lab.yml`、`evaluation/biber.yml` 和 `evaluation/guest.yml`。這會唯讀掛載目前的前後端、共用型別和遷移檔。不要掛載正式資料或接外部網路。依前文初始化新 volume 權限。確認沒有同名專案或舊的測試工作階段。
+
+在私有的 `LW_LAB` 目錄中，依序執行 `node evaluation/guest-review.cjs`、`node evaluation/workspace-invite.cjs` 和 `node evaluation/workspace.cjs`。第一支會額外建立無信箱作者，檢查登入、邀請、真實編譯、領取、摘要、訪客權限和撤銷。其他兩支驗證正式帳號邀請與既有審閱流程。測試完成只停止和清除本次隔離環境。勿保留或發佈工作階段檔案。
+
+伺服器測試須提供專用的暫時 PostgreSQL 環境和獨立 `TEST_DB`，既有 helper 會刪除並重建該測試庫。從 `coltex/apps/server` 依序執行以下測試，網頁測試從 `coltex/apps/web` 執行。共用開發主機的重型工作一律先經負載閘門。
+
+```bash
+node --test --test-concurrency=1 test/guest-reviews.test.ts test/proof.test.ts test/username.test.ts test/sign-ins.test.ts test/invite-links.test.ts test/auth.test.ts test/admin.test.ts test/groups.test.ts test/templates.test.ts test/security-headers.test.ts
+COLTEX_URL=https://latex-review.example.invalid node --test --test-concurrency=1 test/guest-reviews.test.ts
+cd ../web
+node --test --test-isolation=none --test-reporter=spec test/change-summary.test.ts
+```

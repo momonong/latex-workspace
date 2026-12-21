@@ -1,0 +1,17 @@
+{
+  "checks": [
+    "register, no email, then sign in again by username",
+    "compile an immutable review edition",
+    "issue a private grant and a view-only grant from the owner toolbar",
+    "no automatic consumption, no account required, no proof details before consent",
+    "guest proposes wording, copies a clean summary and cannot change the source",
+    "manual copy when the clipboard is unavailable",
+    "view-only browser renders a real PDF without prose, discussion or source",
+    "owner accepts, compiles revision two and compares it, guest stays on revision one",
+    "owner revokes a claimed guest while the discussion form is open"
+  ],
+  "version": "151.0.7922.34",
+  "graphics": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+  "sourceHash": "a2743b39524eac48667d7ddb2f7045983145eb37c8df0e3307cb5558609953d3",
+  "passed": true
+}
