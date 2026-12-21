@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-21",
+  "version": "e77ffa7",
+  "environment": "Local loopback HTTPS, self-signed test certificate, Chromium, isolated Compose project, synthetic data",
+  "events": [
+    "Create an isolated email-only user on 30ee657",
+    "Upgrade this volume from 0042 to 0044",
+    "TLS login form",
+    "Secure migrated username session",
+    "Invitation form and review help, no invitation sent",
+    "Synthetic handout upload",
+    "Sharing defaults to reviewer",
+    "Two live WSS connections and bidirectional edits",
+    "PDF preview, recompile and bidirectional SyncTeX",
+    "Review edition, reloaded comment and byte-exact submission ZIP",
+    "Owner created two distinct one-hour links via UI",
+    "Guest consent, scoped secure session, private draft and ZIP denial, no second claim",
+    "Guest suggestion persisted, summary clipboard confirmed, source unchanged",
+    "Viewer received real PDF without prose, comments or source",
+    "Both links revoked, active review removed and API denied",
+    "Synthetic two-slide Beamer deck, verified extracted PDF text",
+    "Existing email still logs in to same account"
+  ],
+  "errors": [],
+  "wsConnections": 2,
+  "receiving": 129,
+  "graphics": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+  "chromium": "151.0.7922.34",
+  "workerMs": 502,
+  "synctex": [
+    7,
+    1,
+    7
+  ],
+  "pdfBytes": 45984,
+  "slides": {
+    "pages": 2,
+    "workerMs": 1047,
+    "bytes": 56238
+  },
+  "removedDeck": true,
+  "passed": true,
+  "removed": true,
+  "signOut": true
+}
