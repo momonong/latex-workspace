@@ -1,9 +1,10 @@
 # LaTeX Workspace
 
-This distribution is a modified version of [ColTex v0.0.6](https://github.com/coltexeditor/coltex/tree/15c85de82da08d469a812383c477a7d08400d23c), modified through 2026-12-21. The application and our changes are offered under the GNU Affero General Public License version 3 only. The original [license](coltex/LICENSE) and [attributions](coltex/NOTICE) are included. Third-party assets retain their respective licenses. LaTeX Workspace is independently maintained.
+This distribution is a modified version of [ColTex v0.0.6](https://github.com/coltexeditor/coltex/tree/15c85de82da08d469a812383c477a7d08400d23c), modified through 2026-12-23. The application and our changes are offered under the GNU Affero General Public License version 3 only. The original [license](coltex/LICENSE) and [attributions](coltex/NOTICE) are included. Third-party assets retain their respective licenses. LaTeX Workspace is independently maintained.
 
 ## What changed
 
+- The 2026-12-23 editable versions migration (0045) groups independently owned draft trees. Each has its own collaboration sessions, builds, membership, history and review editions. New drafts start private. The editor rail and library switch versions without restoring over a live draft.
 - New application identity, authentication screens, library, per-user layout and bilingual author and review interfaces.
 - A new PostgreSQL migration in `apps/server/drizzle/0042_workspace_proofs.sql`. A separate edition comprises one PDF, source archive, projected passages and private source coordinates. Thread actions have an actor, timestamp and immutable prior events within the record.
 - Owner and editor retain live draft access. Registered reviewers and viewers get only the latest edition. The owner creates editions and decides suggested replacements. The authorizing server checks every request, applies uniquely matched prose edits to the current document and preserves ambiguous requests for manual handling. The text projection supports a subset of TeX. Always inspect the compiled PDF before publication.

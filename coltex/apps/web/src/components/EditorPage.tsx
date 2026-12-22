@@ -17,6 +17,7 @@ import {
   PanelRightOpen,
   Keyboard,
   Library,
+  Layers,
   Search,
   History as HistoryIcon, // i18n-ignore
   Settings2,
@@ -52,6 +53,8 @@ import { setOnScreen } from '../lib/notifications.ts'
 import { useProjectMetadata } from '../lib/use-project-metadata.ts'
 import { PING_TIMEOUT_MS, openPdfWindow, pdfChannel, type EditorMessage, type PdfWindowMessage } from '../lib/pdf-window.ts'
 import { ChatPanel } from './ChatPanel.tsx'
+import { DraftPanel } from './DraftPanel.tsx'
+import { versionKey, versionTitle } from './drafts.ts'
 import { EditorToolbar } from './EditorToolbar.tsx'
 import { SymbolPalette } from './SymbolPalette.tsx'
 import { CodeEditor, languageFor, type CodeEditorHandle } from './CodeEditor.tsx'
@@ -118,6 +121,15 @@ const joinPath = (dir: string, name: string) => (dir ? `${dir}/${name}` : name)
 
 export function EditorPage({ projectId, user }: { projectId: string; user: SessionUser }) {
   const [project, setProject] = useState<ProjectMeta>()
+  const title = project && versionTitle(project)
+  useEffect(() => {
+    const previous = document.title
+    if (title) document.title = title + ' – LaTeX Workspace'
+    return () => { document.title = previous }
+  }, [title])
+  useEffect(() => {
+    if (project?.draft) remember(versionKey(user.id, project.draft.group), projectId)
+  }, [project?.draft?.group, projectId, user.id])
   const [role, setRole] = useState<ProjectRole>('viewer')
   const [sharing, setSharing] = useState(false)
   const [wordCountOpen, setWordCountOpen] = useState(false)
@@ -463,7 +475,7 @@ export function EditorPage({ projectId, user }: { projectId: string; user: Sessi
   const pdfWindowActions = useRef({ compile, syncToPdf, syncToCode, open })
   pdfWindowActions.current = { compile, syncToPdf, syncToCode, open }
   const pdfWindowState = useRef<EditorMessage>(undefined)
-  pdfWindowState.current = { type: 'state', name: project?.name ?? '', result, pdfBuild, compiling, error }
+  pdfWindowState.current = { type: 'state', name: title ?? '', result, pdfBuild, compiling, error }
   useEffect(() => {
     const ch = pdfChannel(projectId)
     pdfChannelRef.current = ch
@@ -504,7 +516,7 @@ export function EditorPage({ projectId, user }: { projectId: string; user: Sessi
   }, [projectId])
   useEffect(() => {
     if (pdfDetached) pdfWindowSend(pdfWindowState.current!)
-  }, [pdfDetached, project?.name, result, pdfBuild, compiling, error])
+  }, [pdfDetached, title, result, pdfBuild, compiling, error])
 
   const createEntry = (type: 'file' | 'folder', path: string) =>
     run(async () => {
@@ -627,17 +639,27 @@ export function EditorPage({ projectId, user }: { projectId: string; user: Sessi
     return [...all.filter(l => l.code.startsWith('en_')), ...all.filter(l => !l.code.startsWith('en_'))]
   }, [])
   const canEdit = role === 'owner' || role === 'editor'
+  const zh = getLocale() === 'zh-TW'
+  const toggleVersions = () => {
+    setHistoryOpen(false)
+    setSide(v => v === 'versions' && !historyOpen ? null : 'versions')
+  }
+  const switchBlock = failed ? (zh ? '檔案同步失敗，請重新載入後再切換。' : 'Sync failed. Reload before switching.')
+    : !connected ? (zh ? '連線中斷，重新連線後才能切換版本。' : 'Reconnect before switching versions.')
+    : unsynced > 0 || (doc && !shared) ? t('Saving…') : undefined
   // Only author chat belongs in the collaborative draft. Proof comments live on snapshots.
   useEffect(() => {
-    const openChat = () => {
+    const openPanel = () => {
       const [path, query] = window.location.hash.split('?')
-      if (path !== `#/project/${projectId}` || !new URLSearchParams(query).has('chat')) return
+      if (path !== `#/project/${projectId}`) return
+      const params = new URLSearchParams(query)
+      if (!params.has('chat') && !params.has('versions')) return
       window.history.replaceState(null, '', path)
-      setSide('chat')
+      setSide(params.has('chat') ? 'chat' : 'versions')
     }
-    openChat()
-    window.addEventListener('hashchange', openChat)
-    return () => window.removeEventListener('hashchange', openChat)
+    openPanel()
+    window.addEventListener('hashchange', openPanel)
+    return () => window.removeEventListener('hashchange', openPanel)
   }, [projectId, setSide])
 
   useEffect(() => {
@@ -844,7 +866,7 @@ export function EditorPage({ projectId, user }: { projectId: string; user: Sessi
         <Tooltip>
           <TooltipTrigger asChild>
             <Button variant="ghost" size="icon-sm" asChild>
-              <a href={pdfUrl} download={`${project?.name ?? 'output'}.pdf`} aria-label={t('Download PDF')}>
+              <a href={pdfUrl} download={`${title ?? 'output'}.pdf`} aria-label={t('Download PDF')}>
                 <Download />
               </a>
             </Button>
@@ -1001,6 +1023,15 @@ export function EditorPage({ projectId, user }: { projectId: string; user: Sessi
               </motion.aside>
           ),
         }
+      :     side === 'versions' && project && canEdit
+      ? {
+          id: 'versions',
+          props: { className: undefined },
+          node: (
+            <DraftPanel project={project} owner={role === 'owner'} compact={compact} blocked={switchBlock}
+              onClose={() => setSide(compact ? null : 'files')} onRenamed={setProject} />
+          ),
+        }
       :     chatOpen
       ? {
           id: 'chat',
@@ -1036,12 +1067,20 @@ export function EditorPage({ projectId, user }: { projectId: string; user: Sessi
           <TooltipContent>{t('Back to workspace')}</TooltipContent>
         </Tooltip>
 
-        <div className="flex min-w-0 flex-1 items-center gap-2 px-1 sm:border-l sm:px-3">
+        <div className="author-title flex min-w-0 flex-1 items-center gap-0.5 sm:gap-2 sm:border-l sm:px-3">
           <ProjectName name={project?.name} canEdit={canEdit} onRename={name => run(() => update({ name }))} />
+          {project?.draft && canEdit && (
+            <Button size="sm" variant="outline" className="max-w-[48%] gap-1 sm:max-w-[42%]" onClick={toggleVersions}
+              title={project.draft.label} aria-pressed={side === 'versions' && !historyOpen}
+              aria-label={(zh ? '目前版本 ' : 'Current version ') + project.draft.label}>
+              <Layers className="max-sm:hidden" /><span className="truncate">{project.draft.label}</span>
+              <ChevronDown className="max-sm:hidden" />
+            </Button>
+          )}
           <SyncStatus connected={connected} unsynced={unsynced} hasDoc={!!doc} />
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
           <div className="hidden xl:contents">
             <PresenceAvatars peers={peers} />
           </div>
@@ -1061,6 +1100,7 @@ export function EditorPage({ projectId, user }: { projectId: string; user: Sessi
             <Button asChild>
               <a
                 href={`#/proof/${project.id}`}
+                aria-label={zh ? '送審與討論' : t('Review')}
                 onClick={e => {
                   if (unsynced > 0) {
                     e.preventDefault()
@@ -1068,8 +1108,8 @@ export function EditorPage({ projectId, user }: { projectId: string; user: Sessi
                   }
                 }}
               >
-                <MessageSquareText className="hidden sm:block" />
-                {getLocale() === 'zh-TW' ? '送審與討論' : t('Review')}
+                <MessageSquareText />
+                <span className="hidden sm:inline">{zh ? '送審與討論' : t('Review')}</span>
               </a>
             </Button>
           )}
@@ -1113,6 +1153,7 @@ export function EditorPage({ projectId, user }: { projectId: string; user: Sessi
               active: side === 'references',
               onClick: () => setSide(v => (v === 'references' ? null : 'references')),
             },
+            { id: 'versions', icon: Layers, label: zh ? '版本' : 'Versions', active: side === 'versions', onClick: toggleVersions },
             { id: 'chat', icon: MessagesSquare, label: t('Chat'), active: chatOpen, count: chat.unread, onClick: () => setSide(v => (v === 'chat' ? null : 'chat')) },
           ]}
           bottom={[
@@ -1193,7 +1234,7 @@ export function EditorPage({ projectId, user }: { projectId: string; user: Sessi
       />
       <ShareDialog
         projectId={projectId}
-        projectName={project?.name}
+        projectName={title}
         userId={user.id}
         canManage={role === 'owner'}
         open={sharing}
@@ -1204,7 +1245,7 @@ export function EditorPage({ projectId, user }: { projectId: string; user: Sessi
   )
 }
 
-type SidePanel = 'files' | 'search' | 'references' | 'chat'
+type SidePanel = 'files' | 'search' | 'references' | 'versions' | 'chat'
 
 type RailItem = { id: string; icon: LucideIcon; label: string; active: boolean; count?: number; onClick: () => void }
 
@@ -1346,8 +1387,8 @@ function BinaryPreview({ url, path }: { url: string; path: string }) {
 function SyncStatus({ connected, unsynced, hasDoc }: { connected: boolean; unsynced: number; hasDoc: boolean }) {
   if (!connected) {
     return (
-      <Badge variant="outline" className="shrink-0 gap-1 border-amber-300 text-amber-700 dark:border-amber-500/40 dark:text-amber-300">
-        <CloudOff /> <span className="hidden sm:inline">{t('Offline · reconnecting')}</span>
+      <Badge variant="outline" className="shrink-0 gap-1 border-amber-300 text-amber-700 max-sm:px-0.5 dark:border-amber-500/40 dark:text-amber-300">
+        <CloudOff /> <span className="max-sm:sr-only">{t('Offline · reconnecting')}</span>
       </Badge>
     )
   }

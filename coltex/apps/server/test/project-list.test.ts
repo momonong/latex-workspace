@@ -42,11 +42,14 @@ describe('copying projects', () => {
     await t?.close()
   })
 
-  test('a viewer copies a project: files, folders and settings, owned by them', async () => {
+  test('a viewer cannot copy source, an editor can copy files, folders and settings', async () => {
+    assert.equal((await api('POST', `/projects/${id}/copy`, bob, { name: 'Private' })).statusCode, 403)
+    assert.equal((await api('PATCH', `/projects/${id}/members/${bobId}`, admin, { role: 'editor' })).statusCode, 204)
     const res = await api('POST', `/projects/${id}/copy`, bob, { name: 'My copy' })
     assert.equal(res.statusCode, 201)
     const copy = res.json()
     assert.notEqual(copy.id, id)
+    assert.equal(copy.draft, undefined)
     assert.equal(copy.ownerId, bobId)
     assert.equal(copy.engine, 'xelatex')
     assert.equal(copy.spellCheckLanguage, 'en_GB')

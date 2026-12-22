@@ -158,13 +158,18 @@ html:not(.dark) .author-workspace {
   .author-rail {
     flex-direction: row;
     justify-content: space-between;
-    padding: 0 4px env(safe-area-inset-bottom);
+    gap: 0;
+    padding: 0 3px env(safe-area-inset-bottom);
     border-right: 0;
     border-top: 1px solid var(--border);
   }
   .author-rail > button {
-    min-width: 44px;
+    flex: 1 1 0;
+    min-width: 0;
     min-height: 44px;
+  }
+  .author-rail > div {
+    display: none;
   }
   .author-workspace > header [data-slot=button] {
     padding-inline: 7px;

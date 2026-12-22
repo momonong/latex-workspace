@@ -46,19 +46,19 @@ function Loading() {
 
 function consolePage(route: string, user: SessionUser): ReactNode {
   // Keyed by route, so search, filters and selection start fresh in each view.
-  if (route === '/shared') return <ProjectsPage key={route} view={{ kind: 'shared' }} />
-  if (route === '/archived') return <ProjectsPage key={route} view={{ kind: 'archived' }} />
-  if (route === '/trash') return <ProjectsPage key={route} view={{ kind: 'trash' }} />
+  if (route === '/shared') return <ProjectsPage userId={user.id} key={route} view={{ kind: 'shared' }} />
+  if (route === '/archived') return <ProjectsPage userId={user.id} key={route} view={{ kind: 'archived' }} />
+  if (route === '/trash') return <ProjectsPage userId={user.id} key={route} view={{ kind: 'trash' }} />
   if (route === '/notifications') return <NotificationsPage />
   const tag = route.match(/^\/tag\/([\w-]+)$/)
-  if (tag) return <ProjectsPage key={route} view={{ kind: 'tag', tagId: tag[1]! }} />
+  if (tag) return <ProjectsPage userId={user.id} key={route} view={{ kind: 'tag', tagId: tag[1]! }} />
   // Settings: personal pages for everyone; the administration pages live here too, for admins.
   // Their navigation replaces the sidebar's (see AppShell).
   if (isSettingsRoute(route, user)) return settingsPage(route, user)
   if (route.startsWith('/help/ai')) return <HelpPage route="/help" user={user} />
   if (route === '/help' || route.startsWith('/help/')) return <HelpPage route={route} user={user} />
   // The dashboard: every project (`#/projects` too, for old links).
-  return <ProjectsPage key="all" view={{ kind: 'all' }} />
+  return <ProjectsPage userId={user.id} key="all" view={{ kind: 'all' }} />
 }
 
 function settingsPage(route: string, user: SessionUser): ReactNode {

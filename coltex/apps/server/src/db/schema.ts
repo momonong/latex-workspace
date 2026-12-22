@@ -163,9 +163,16 @@ export const projects = pgTable(
     trackChanges: jsonb('track_changes').$type<{ everyone: boolean; users: string[] }>().notNull().default({ everyone: false, users: [] }),
     /** Holds an imported template's files: not in the project list (user's decision 2026-10-27). */
     templateOnly: boolean('template_only').notNull().default(false),
+    draftGroup: text('draft_group'),
+    draftLabel: text('draft_label'),
     ...timestamps,
   },
-  t => [index('projects_owner_id_idx').on(t.ownerId)],
+  t => [
+    index('projects_owner_id_idx').on(t.ownerId),
+    check('projects_draft_pair', sql`(${t.draftGroup} is null and ${t.draftLabel} is null) or
+      (${t.draftGroup} is not null and ${t.draftLabel} is not null and length(${t.draftLabel}) between 1 and 60)`),
+    uniqueIndex('projects_draft_name').on(t.draftGroup, sql`lower(${t.draftLabel} collate "C")`).where(sql`${t.draftGroup} is not null`),
+  ],
 )
 
 export const projectMembers = pgTable(

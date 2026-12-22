@@ -34,7 +34,8 @@ export const proofRoutes: FastifyPluginAsyncZod<Deps> = async (app,deps) => {
   })
   app.get(base,{schema:{params,querystring:z.object({edition:identity.optional()})}},async (req):Promise<ProofView>=>{
     const {project,role,list,active} = await access(req.params.id,requireUser(req).id,req.query.edition)
-    const view:ProofView = {name:project.name,role,editions:list,edition:active,blocks:[],notes:[]}
+    const name = project.draft ? project.name + ' · ' + project.draft.label : project.name
+    const view:ProofView = {name,role,editions:list,edition:active,blocks:[],notes:[]}
     if (!active || role === 'viewer') return view
     view.blocks = (await sql.query('SELECT blocks FROM workspace_editions WHERE id=$1',[active.id])).rows[0].blocks
     view.notes = (await sql.query('SELECT data FROM workspace_notes WHERE edition_id=$1 ORDER BY created_at',[active.id]))

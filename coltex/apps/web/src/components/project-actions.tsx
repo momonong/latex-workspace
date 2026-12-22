@@ -33,6 +33,7 @@ import { plural, t } from '@/lib/i18n'
 import { changeTags, useTags } from '@/lib/tags'
 import { cn } from '@/lib/utils'
 import { confirmDialog } from './confirm'
+import { versionTitle } from './drafts'
 import { openConvert } from './ConvertDialog'
 import { PROJECTS_CHANGED, openCopyProject, openRenameProject } from './shell/project-dialogs'
 import { openPublishTemplate } from './publish-template-dialog'
@@ -47,7 +48,7 @@ const changed = () => window.dispatchEvent(new Event(PROJECTS_CHANGED))
  * build with nothing to redo is quick) and save its PDF.
  */
 export async function downloadPdf(project: Pick<ProjectSummary, 'id' | 'name'>) {
-  const id = toast.loading(t('Compiling “{name}”…', { name: project.name }))
+  const id = toast.loading(t('Compiling “{name}”…', { name: versionTitle(project) }))
   try {
     const build = await api.compile(project.id)
     if (!build.outputFiles.includes(OUTPUT.pdf)) {
@@ -56,7 +57,7 @@ export async function downloadPdf(project: Pick<ProjectSummary, 'id' | 'name'>) 
     }
     const link = document.createElement('a')
     link.href = api.buildUrl(project.id, build.buildId, OUTPUT.pdf)
-    link.download = `${project.name}.pdf`
+    link.download = `${versionTitle(project)}.pdf`
     link.click()
     toast.dismiss(id)
   } catch (err) {
@@ -70,7 +71,7 @@ export async function setArchived(projects: Pick<ProjectSummary, 'id' | 'name'>[
   try {
     await api.setProjectState(ids, { archived })
     changed()
-    const what = projects.length === 1 ? `“${projects[0]!.name}”` : plural(projects.length, '{n} project', '{n} projects')
+    const what = projects.length === 1 ? `“${versionTitle(projects[0]!)}”` : plural(projects.length, '{n} project', '{n} projects')
     toast.success(archived ? t('Archived {what}', { what }) : t('Moved {what} out of the archive', { what }), {
       action: {
         label: t('Undo'),
@@ -88,7 +89,7 @@ export async function setTrashed(projects: Pick<ProjectSummary, 'id' | 'name'>[]
   try {
     await api.setProjectState(ids, { trashed })
     changed()
-    const what = projects.length === 1 ? `“${projects[0]!.name}”` : plural(projects.length, '{n} project', '{n} projects')
+    const what = projects.length === 1 ? `“${versionTitle(projects[0]!)}”` : plural(projects.length, '{n} project', '{n} projects')
     toast.success(trashed ? t('Moved {what} to the trash', { what }) : t('Restored {what}', { what }), {
       action: {
         label: t('Undo'),
@@ -112,13 +113,13 @@ export async function deleteOrLeave(projects: ProjectSummary[]) {
     single
       ? single.role === 'owner'
         ? {
-            title: t('Delete “{name}” for good?', { name: single.name }),
+            title: t('Delete “{name}” for good?', { name: versionTitle(single) }),
             description: t('The project, its files and its history are deleted for everyone. This cannot be undone.'),
             confirmLabel: t('Delete forever'),
             destructive: true,
           }
         : {
-            title: t('Leave “{name}”?', { name: single.name }),
+            title: t('Leave “{name}”?', { name: versionTitle(single) }),
             description: t('You lose access until the owner shares it again.'),
             confirmLabel: t('Leave'),
           }
@@ -140,7 +141,7 @@ export async function deleteOrLeave(projects: ProjectSummary[]) {
     const me = shared.length ? (await authClient.getSession()).data!.user.id : ''
     for (const p of owned) await api.deleteProject(p.id)
     for (const p of shared) await api.removeMember(p.id, me)
-    toast.success(single ? (single.role === 'owner' ? t('Deleted “{name}”', { name: single.name }) : t('Left “{name}”', { name: single.name })) : t('Done'))
+    toast.success(single ? (single.role === 'owner' ? t('Deleted “{name}”', { name: versionTitle(single) }) : t('Left “{name}”', { name: versionTitle(single) })) : t('Done'))
   } catch (err) {
     toast.error((err as Error).message)
   } finally {

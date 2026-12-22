@@ -19,6 +19,7 @@ export type ProjectContent = { files: Map<string, Buffer>; folders: Iterable<str
 function toMeta(row: ProjectRow): ProjectMeta {
   return {
     id: row.id,
+    ...(row.draftGroup && row.draftLabel ? { draft: { group: row.draftGroup, label: row.draftLabel } } : {}),
     name: row.name,
     rootFile: row.rootFile,
     engine: row.engine,
@@ -27,6 +28,14 @@ function toMeta(row: ProjectRow): ProjectMeta {
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   }
+}
+
+function draftConflict(err: unknown): never {
+  const cause = (err as {cause?: unknown})?.cause ?? err
+  if ((cause as {constraint?: string})?.constraint === 'projects_draft_name') {
+    throw new ConflictError('A version with this name already exists')
+  }
+  throw err
 }
 
 export class ProjectService {
@@ -104,20 +113,53 @@ export class ProjectService {
     name: string,
     engine: EngineSetting,
     content: ProjectContent,
+    options?: { spellCheckLanguage: ProjectMeta['spellCheckLanguage']; fork?: { source: string; label: string } },
   ): Promise<ProjectMeta> {
     const id = newProjectId()
     const { rootFile } = content
     await this.store.createProject(id, content.files, content.folders)
     try {
       const row = await this.db.transaction(async tx => {
-        const [p] = await tx.insert(projects).values({ id, name, ownerId, engine, rootFile }).returning()
+        const fork = options?.fork
+        let draftGroup: string | undefined
+        if (fork) {
+          // Recheck ownership after copying. Serialize the very first fork with renames and transfers.
+          const [source] = await tx.select().from(projects).where(and(
+            eq(projects.id, fork.source), eq(projects.ownerId, ownerId), eq(projects.templateOnly, false),
+          )).for('update')
+          if (!source) throw new NotFoundError('Project not found')
+          if (source.rootFile !== rootFile || source.engine !== engine || source.spellCheckLanguage !== options?.spellCheckLanguage) {
+            throw new ConflictError('Project settings changed. Please try again.')
+          }
+          draftGroup = source.draftGroup ?? newProjectId()
+          if (!source.draftGroup) {
+            await tx.update(projects).set({ draftGroup, draftLabel: 'A' }).where(eq(projects.id, fork.source))
+          }
+        }
+        const [p] = await tx.insert(projects).values({
+          id, name, ownerId, engine, rootFile, spellCheckLanguage: options?.spellCheckLanguage,
+          draftGroup, draftLabel: fork?.label,
+        }).returning()
         await tx.insert(projectMembers).values({ projectId: id, userId: ownerId, role: 'owner' })
         return p!
       })
       return toMeta(row)
     } catch (err) {
       await this.store.deleteProject(id)
-      throw err
+      return draftConflict(err)
+    }
+  }
+
+  async renameDraft(id: string, ownerId: string, label: string): Promise<ProjectMeta> {
+    try {
+      const [row] = await this.db.update(projects)
+        .set({ draftLabel: label, draftGroup: sql`coalesce(${projects.draftGroup}, ${newProjectId()})` })
+        .where(and(eq(projects.id, id), eq(projects.ownerId, ownerId), eq(projects.templateOnly, false)))
+        .returning()
+      if (!row) throw new NotFoundError('Project not found')
+      return toMeta(row)
+    } catch (err) {
+      return draftConflict(err)
     }
   }
 
@@ -254,7 +296,8 @@ export class ProjectService {
         .where(and(eq(projectMembers.projectId, projectId), eq(projectMembers.userId, toUserId)))
       if (!target) throw new NotFoundError('Member not found')
       if (target.role === 'owner') return
-      await tx.update(projects).set({ ownerId: toUserId }).where(eq(projects.id, projectId))
+      // Transferring one version must not give its next owner a way into the former owner's family.
+      await tx.update(projects).set({ ownerId: toUserId, draftGroup: null, draftLabel: null }).where(eq(projects.id, projectId))
       await tx
         .update(projectMembers)
         .set({ role: 'editor' })

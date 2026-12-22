@@ -179,3 +179,16 @@ COLTEX_URL=https://latex-review.example.invalid node --test --test-concurrency=1
 cd ../web
 node --test --test-isolation=none --test-reporter=spec test/change-summary.test.ts
 ```
+
+## 2026-12-23 可編輯版本
+
+依上方帳號與訪客驗收流程，使用新建的本機測試庫、全新私有 `LW_LAB` 和相同的 Compose 疊加設定，載入這次的前端建置、後端、共享型別和資料庫遷移。不要使用既有的服務或研究資料。Chromium 腳本需有 Playwright、`pdftotext` 與真實的編譯容器。每輪使用全新帳號與磁碟區，腳本會核對清單只有一個專案入口。
+
+```sh
+# 從倉庫根目錄執行，已事先隔離 TEST_DB 與其他資料庫環境
+(cd coltex/apps/server && node --test --test-concurrency=1 test/drafts.test.ts test/project-list.test.ts test/proof.test.ts test/guest-reviews.test.ts)
+(cd coltex/apps/web && node --test --test-isolation=none test/drafts.test.ts test/change-summary.test.ts)
+node evaluation/draft-versions.cjs
+```
+
+腳本以五個帳號檢查權限，分別在擁有者及編輯者的 Chromium 操作，切斷編輯者的協作 WebSocket，再重新連線。比較原始碼、兩次編譯的 PDF 文字及先前送審 PDF 的摘要。輸出只挑選 `draft-versions.json` 與檢查過的合成畫面。不要上傳工作階段檔案。驗收完畢後只回收本次建立的實驗環境。

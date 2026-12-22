@@ -104,8 +104,13 @@ const spellCodes = SPELL_CHECK_LANGUAGES.map(l => l.code) as [SpellCheckLanguage
 export const SpellCheckLanguage = z.union([z.enum(spellCodes), z.literal('')])
 export type SpellCheckLanguage = z.infer<typeof SpellCheckLanguage>
 
+export const DraftBody = z.strictObject({
+  label: z.string().trim().min(1).max(60).regex(/^[^\p{Cc}\p{Cf}]+$/u).transform(s => s.normalize('NFC')),
+})
+
 export const ProjectMeta = z.object({
   id: ProjectId,
+  draft: z.object({ group: ProjectId, label: z.string() }).optional(),
   name: z.string().min(1).max(200),
   rootFile: z.string().min(1),
   engine: EngineSetting,

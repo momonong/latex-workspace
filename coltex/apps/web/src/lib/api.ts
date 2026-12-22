@@ -182,6 +182,8 @@ export const api = {
 
   // ---- Projects ----
   listProjects: () => request<ProjectSummary[]>('/api/projects'),
+  createDraft: (id: string, label: string) => request<ProjectMeta>(`/api/projects/${id}/drafts`, json('POST', { label })),
+  renameDraft: (id: string, label: string) => request<ProjectMeta>(`/api/projects/${id}/drafts`, json('PATCH', { label })),
 
   createProject: (name: string, opts: { template?: string } = {}) =>
     request<ProjectMeta>('/api/projects', json('POST', { name, ...opts })),

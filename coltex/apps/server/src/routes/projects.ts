@@ -5,6 +5,7 @@ import {
   AddMemberBody,
   CopyProjectBody,
   CreateProjectBody,
+  DraftBody,
   ProjectId,
   ProjectMember,
   ProjectMeta,
@@ -55,28 +56,56 @@ export const projectRoutes: FastifyPluginAsyncZod<Deps> = async (app, { projects
     },
   )
 
-  // Like Overleaf's "Make a copy": anyone who can read a project may copy it.
-  // The copy has the files and settings only; members, history and comments stay behind.
+  // Hold the source lock across the flush and tree read, never across the destination build.
+  async function copyTree(id: string, userId: string, mode: 'owner' | 'editor') {
+    await projects.requireAccess(id, userId, mode)
+    return collab.mutate(id, async () => {
+      const { project } = await projects.requireAccess(id, userId, mode)
+      const tree = await store.listTree(id)
+      const files = new Map<string, Buffer>()
+      for (const f of tree.files) files.set(f.path, await store.readFile(id, f.path))
+      return { project, content: { files, folders: tree.folders, rootFile: project.rootFile } }
+    })
+  }
+
+  // Independent copies do not belong to the source version family.
   app.post(
     '/projects/:id/copy',
     { schema: { params: IdParams, body: CopyProjectBody, response: { 201: ProjectMeta } } },
     async (req, reply) => {
       const user = requireUser(req)
-      const { project } = await projects.requireAccess(req.params.id, user.id, 'viewer')
-      await collab.flushProject(project.id)
-      const tree = await store.listTree(project.id)
-      const files = new Map<string, Buffer>()
-      for (const f of tree.files) files.set(f.path, await store.readFile(project.id, f.path))
-      const copy = await projects.create(user.id, req.body.name, project.engine, {
-        files,
-        folders: tree.folders,
-        rootFile: project.rootFile,
+      const { project, content } = await copyTree(req.params.id, user.id, 'editor')
+      const copy = await projects.create(user.id, req.body.name, project.engine, content, {
+        spellCheckLanguage: project.spellCheckLanguage,
       })
-      const result = await projects.update(copy.id, { spellCheckLanguage: project.spellCheckLanguage })
       await history.record(copy.id, 'copy', [user.id])
-      return reply.code(201).send(result)
+      return reply.code(201).send(copy)
     },
   )
+
+  app.post('/projects/:id/drafts', {
+    schema: { params: IdParams, body: DraftBody, response: { 201: ProjectMeta } },
+  }, async (req, reply) => {
+    const user = requireUser(req)
+    const { project, content } = await copyTree(req.params.id, user.id, 'owner')
+    const version = await projects.create(user.id, project.name, project.engine, content, {
+      spellCheckLanguage: project.spellCheckLanguage,
+      fork: { source: project.id, label: req.body.label },
+    })
+    await history.record(version.id, 'copy', [user.id])
+    await collab.treeChanged(project.id)
+    return reply.code(201).send(version)
+  })
+
+  app.patch('/projects/:id/drafts', {
+    schema: { params: IdParams, body: DraftBody, response: { 200: ProjectMeta } },
+  }, async req => {
+    const user = requireUser(req)
+    await projects.requireAccess(req.params.id, user.id, 'owner')
+    const project = await projects.renameDraft(req.params.id, user.id, req.body.label)
+    await collab.treeChanged(project.id)
+    return project
+  })
 
   app.patch('/projects/:id', { schema: { params: IdParams, body: UpdateProjectBody, response: { 200: ProjectMeta } } }, async req => {
     await projects.requireAccess(req.params.id, requireUser(req).id, 'editor')

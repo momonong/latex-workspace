@@ -26,6 +26,7 @@
 
 ## 工程與驗證
 
+- [多份可編輯草稿、切換與並排比較（本機開發版）](docs/draft-versions.md)
 - [第一版架構、部署、驗收、限制與復原](docs/workspace-v1.md)
 - [上游 14 項選型測試與失敗重現](docs/coltex-evaluation.md)及[設計取捨](docs/review-design.md)
 - [隔離重跑方式](evaluation/README.md)及[測試證據](docs/evidence/v1)

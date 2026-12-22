@@ -8,6 +8,7 @@ import {
   FileText,
   FileCheck2,
   FolderKanban,
+  Layers,
   LayoutGrid,
   List,
   Pencil,
@@ -22,6 +23,8 @@ import {
 import type { ProjectSummary, Tag } from '@coltex/shared'
 import { ProjectTags, ProjectActions, TagMenuItems, deleteOrLeave, setArchived, setTrashed } from '@/components/project-actions'
 import { ProjectCard, ROLE_LABEL } from '@/components/project-card'
+import { preference, remember } from '@/components/author-view'
+import { groupVersions, versionKey, versionTitle } from '@/components/drafts'
 import { PageHeader } from '@/components/shell/app-shell'
 import { openImportProject, openNewProject } from '@/components/shell/project-dialogs'
 import { TagBadge, deleteTag, openTagDialog } from '@/components/tag-dialog'
@@ -36,7 +39,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { UserAvatar } from '@/components/user-avatar'
 import { timeAgo } from '@/lib/format'
-import { intlLocale, plural, t } from '@/lib/i18n'
+import { getLocale, intlLocale, plural, t } from '@/lib/i18n'
 import { navigate } from '@/lib/router'
 import { useTags } from '@/lib/tags'
 import { inView, useProjects, type ListView } from './projects-data'
@@ -54,7 +57,7 @@ function readLayout(): Layout {
   }
 }
 
-export function ProjectsPage({ view }: { view: ListView }) {
+export function ProjectsPage({ view, userId }: { view: ListView; userId: string }) {
   const { projects, error, reload } = useProjects()
   const tags = useTags()
   const tag = view.kind === 'tag' ? tags?.find(x => x.id === view.tagId) : undefined
@@ -64,15 +67,40 @@ export function ProjectsPage({ view }: { view: ListView }) {
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const withFilter = view.kind === 'all' || view.kind === 'tag'
 
-  const shown = useMemo(() => {
+  const [choices, setChoices] = useState<Record<string, string>>({})
+  const { shown, groups } = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return (projects ?? []).filter(
+    const filtered = (projects ?? []).filter(
       p =>
         inView(p, view) &&
         (!withFilter || filter === 'all' || (filter === 'owned' ? p.role === 'owner' : p.role !== 'owner')) &&
-        (!q || p.name.toLowerCase().includes(q) || p.ownerName.toLowerCase().includes(q)),
+        (!q || versionTitle(p).toLowerCase().includes(q) || p.ownerName.toLowerCase().includes(q)),
     )
-  }, [projects, query, filter, view, withFilter])
+    return groupVersions(filtered, group => choices[group] ?? preference(versionKey(userId, group)))
+  }, [projects, query, filter, view, withFilter, userId, choices])
+
+  function versionPicker(p: ProjectSummary) {
+    if (!p.draft) return null
+    const { group, label } = p.draft
+    const options = groups.get(group)!
+    const zh = getLocale() === 'zh-TW'
+    return (
+      <div className="relative z-10 mt-1 flex w-fit max-w-full items-center gap-1 text-xs text-(--lw-deep)">
+        <Layers className="size-3.5 shrink-0" />
+        {options.length === 1 ? <span className="truncate" title={label}>{zh ? '版本 ' : 'Version '}{label}</span> : (
+          <select aria-label={(zh ? '選擇版本 · ' : 'Select version · ') + p.name} title={label} value={p.id}
+            className="h-7 min-w-0 max-w-full cursor-pointer truncate rounded-md border bg-card px-1 font-medium max-md:h-11"
+            onChange={event => {
+              const id = event.target.value
+              remember(versionKey(userId, group), id)
+              setChoices(old => ({ ...old, [group]: id }))
+            }}>
+            {options.map(v => <option key={v.id} value={v.id}>{zh ? '版本 ' : 'Version '}{v.draft!.label}</option>)}
+          </select>
+        )}
+      </div>
+    )
+  }
 
   // Keep only selected projects that are still on screen (after a reload, a search, or a move).
   useEffect(() => {
@@ -193,10 +221,10 @@ export function ProjectsPage({ view }: { view: ListView }) {
         </Empty>
       ) : layout === 'grid' ? (
         <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3 @7xl:grid-cols-4">
-          {shown.map(project => <ProjectCard key={project.id} project={project} />)}
+          {shown.map(project => <ProjectCard key={project.draft?.group ?? project.id} project={project} version={versionPicker(project)} />)}
         </div>
       ) : (
-        <ProjectTable projects={shown} tags={tags ?? []} selected={selected} onSelect={setSelected} />
+        <ProjectTable projects={shown} tags={tags ?? []} selected={selected} onSelect={setSelected} versionPicker={versionPicker} />
       )}
     </div>
   )
@@ -262,11 +290,13 @@ function BulkActions({ view, projects }: { view: ListView; projects: ProjectSumm
 
 function ProjectTable({
   projects,
+  versionPicker,
   tags,
   selected,
   onSelect,
 }: {
   projects: ProjectSummary[]
+  versionPicker: (project: ProjectSummary) => ReactNode
   tags: Tag[]
   selected: Set<string>
   onSelect: (next: Set<string>) => void
@@ -307,15 +337,15 @@ function ProjectTable({
           const author = p.role === 'owner' || p.role === 'editor'
           return (
             <TableRow
-              key={p.id}
+              key={p.draft?.group ?? p.id}
               onClick={event => {
-                if (!(event.target as Element).closest('a,button')) navigate(`/project/${p.id}`)
+                if (!(event.target as Element).closest('a,button,select')) navigate(`/project/${p.id}`)
               }}
               data-state={isSelected ? 'selected' : undefined}
               className="group cursor-pointer hover:bg-muted/60"
             >
               <TableCell onClick={e => e.stopPropagation()}>
-                <Checkbox checked={isSelected} onCheckedChange={v => toggle(p.id, v === true)} aria-label={t('Select {name}', { name: p.name })} />
+                <Checkbox checked={isSelected} onCheckedChange={v => toggle(p.id, v === true)} aria-label={t('Select {name}', { name: versionTitle(p) })} />
               </TableCell>
               <TableCell>
                 <div className="flex items-center gap-3">
@@ -324,6 +354,7 @@ function ProjectTable({
                   </span>
                   <div className="min-w-0 flex-1">
                     <a href={`#/project/${p.id}`} className="lw-project-title block truncate" title={p.name}>{p.name}</a>
+                    {versionPicker(p)}
                     <div className="truncate text-xs text-muted-foreground">
                       <span className="@xl:hidden">{t(ROLE_LABEL[p.role])} · {timeAgo(p.updatedAt)}</span>
                       {author ? (
