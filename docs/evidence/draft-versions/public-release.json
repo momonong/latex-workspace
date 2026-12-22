@@ -1,0 +1,21 @@
+{
+  "health": 200,
+  "tls": "TLSv1.3",
+  "index": 200,
+  "html_edge_delta": 367,
+  "edge_script": "static.cloudflareinsights.com",
+  "index_sha256": "96436d6a0de9709eed83ceb26bde298ca974122e63620bd504c051a1f9871a13",
+  "source": 200,
+  "source_sha256": "530006e634b79be27e2494e0dfcd1e80fae0c2401c4a009cc03e3436b4cbc3a8",
+  "version_editor": 200,
+  "editor_sha256": "78c4e3a9e029b125624344f7694ec01581c405e1e29908537e2332f98e7260e6",
+  "private_projects": 401,
+  "private_versions_POST": 401,
+  "private_versions_PATCH": 401,
+  "origin": 403,
+  "other_service": 404,
+  "wss": 101,
+  "home": 200,
+  "alias": 302,
+  "passed": true
+}

@@ -1,0 +1,27 @@
+{
+  "pages": [
+    {
+      "width": 1366,
+      "locale": "en-US",
+      "card": true,
+      "usernameLogin": true,
+      "noAutoClaim": true,
+      "invalidClaim": 403,
+      "noSession": true,
+      "errors": 0
+    },
+    {
+      "width": 390,
+      "locale": "zh-TW",
+      "card": true,
+      "usernameLogin": true,
+      "noAutoClaim": true,
+      "invalidClaim": 403,
+      "noSession": true,
+      "errors": 0
+    }
+  ],
+  "chromium": "151.0.7922.34",
+  "graphics": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+  "passed": true
+}

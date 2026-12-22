@@ -6,6 +6,8 @@
 
 [正式版驗收與登入畫面](docs/workspace-v1.md#通用-latex-正式版) · [首頁服務卡](docs/evidence/v1/home-latex.png)
 
+要同時保留幾種寫法，請開啟左側的「版本」→「新增版本」。各版可分別編輯、編譯與分享，按另一版旁的另開分頁圖示即可並排比較。**新版本只有擁有者能開啟，需另外共用。** [圖解與操作說明](docs/draft-versions.md)
+
 ![繁中審閱畫面，右側為逐筆討論與人工確認提示](docs/evidence/v1/ws-zh1366.png)
 
 ## 邀請別人閱讀或審閱
@@ -26,7 +28,7 @@
 
 ## 工程與驗證
 
-- [多份可編輯草稿、切換與並排比較（本機開發版）](docs/draft-versions.md)
+- [可編輯版本的正式部署與資料驗證](docs/draft-versions.md#正式部署與資料驗證)
 - [第一版架構、部署、驗收、限制與復原](docs/workspace-v1.md)
 - [上游 14 項選型測試與失敗重現](docs/coltex-evaluation.md)及[設計取捨](docs/review-design.md)
 - [隔離重跑方式](evaluation/README.md)及[測試證據](docs/evidence/v1)

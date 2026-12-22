@@ -1,0 +1,28 @@
+{
+  "passed": true,
+  "browser": "151.0.7922.34",
+  "checks": [
+    "B includes a live collaborator edit, exact TeX, no copied review edition",
+    "Private sibling hidden from other accounts and the editor panel",
+    "Two editor tabs and actual PDFs have different texts, original proof unchanged",
+    "Round trip A/B, duplicate conflict, Unicode rename and browser reload",
+    "Explicit editor share, offline switch lock, unsent text reaches B only after reconnect",
+    "One library entry, remembered version, list and grid switch to correct document",
+    "Traditional Chinese dark theme, 390 and 320 px, switch returns to mobile editor"
+  ],
+  "pdf": {
+    "A": {
+      "sha256": "396792f8bdf100780ec8d237ef5aa3f68c766bf3d47b01f7ab2c36641e92bc8d",
+      "contains": "rapid response",
+      "excludes": "steady response",
+      "ms": 289
+    },
+    "B": {
+      "sha256": "c357ff81312b9057fd13e9dda72cffc6123749e13ef9b6f9e581b74d5d3a9e4e",
+      "contains": "steady response",
+      "excludes": "rapid response",
+      "ms": 296
+    }
+  },
+  "pageErrors": 0
+}
