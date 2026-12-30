@@ -12,7 +12,7 @@
 
 ## 邀請同學使用
 
-站主在[邀請](https://latex.momonong.me/#/admin/invites)套用學弟試用設定，再親自建立一次性團隊管理員連結。團隊管理員可發出 5 份一般成員邀請。新成員可自行開專案，共編另由專案擁有者授權。站主可於[管理使用者](https://latex.momonong.me/#/admin/users)調整名額與個人 AI 上限。AI 僅開放整理及複製指令，雲端送出已鎖定。見[操作與權限說明](coltex/apps/web/src/pages/help/docs/zh-TW/admin.md)。
+站主在[邀請](https://latex.momonong.me/#/admin/invites)按「預設試用設定」，再親自建立一次性團隊管理員連結。團隊管理員可發出 5 份一般成員邀請。新成員可自行開專案，共編另由專案擁有者授權。站主可於[管理使用者](https://latex.momonong.me/#/admin/users)調整名額與個人 AI 上限。AI 僅開放整理及複製指令，雲端送出已鎖定。見[操作與權限說明](coltex/apps/web/src/pages/help/docs/zh-TW/admin.md)。
 
 ## 邀請別人閱讀或審閱
 
