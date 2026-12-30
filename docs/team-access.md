@@ -24,4 +24,12 @@ Chromium 以三個獨立情境核對站主、團隊管理員、一般成員。�
 - 切換前核對既有程式，保留資料庫、檔案和設定的兩份同機私有備份。另在獨立 PostgreSQL 副本驗證還原、0046 遷移和反向演練，原有 48 張表的資料逐表一致。演練副本已移除。
 - 觀察既有連線的固定心跳與資料是否有寫入後，僅切換本站。入口暫停約 7.7 秒。停寫、私有健康檢查與重開後比對，排除持續取樣的監測表及暫存快取，原有 47 張表、專案檔案、輸出與檔案權限一致。保留先前程式，不自動覆寫新資料。沒有變更 DNS、Tunnel、Caddy 或共用模型服務。
 - [公開 HTTPS 檢查](evidence/team-access/public.json)確認健康回應 200、六個受保護端點匿名回應 401，協作 WebSocket 可建立連線。四個前端程式檔及原始碼包比對一致。390 px 繁中和 1440 px 英文登入頁均無瀏覽器錯誤。沒有用正式帳號建立邀請，沒有執行 GPT 請求。未驗證異機災難復原。
-- 以下為隔離環境的合成帳號截圖，可用來核對[手機邀請預設](evidence/team-access/admin390.png)、[手機使用者清單](evidence/team-access/users.png)和[使用說明](evidence/team-access/guide.png)。同學註冊、管理員調整權限與實際編譯均於隔離環境驗收。
+- 以下為隔離環境的合成帳號截圖，可用來核對[手機使用者清單](evidence/team-access/users.png)和[使用說明](evidence/team-access/guide.png)。同學註冊、管理員調整權限與實際編譯均於隔離環境驗收。
+
+## 設定側欄與試用預設
+
+2026-12-31（台灣時間），[PR #3](https://github.com/momonong/latex-workspace/pull/3) 與 [PR #4](https://github.com/momonong/latex-workspace/pull/4) 合併版 `20000ad` 已在 CJScope 上線。「個人」和「管理」為分組標題，只有導覽連結有功能圖示。站主按「預設試用設定」會填入團隊管理員、5 個名額及 US$100 上限，仍須另按「建立連結」。AI 送出維持鎖定。
+
+- 本機使用合成帳號與模擬 API，Chromium 驗證 9 組版面，涵蓋 6 款主題、繁中與英文、3 種角色和 320 至 1440 px 寬度。核對標題與清單關聯、鍵盤跳過標題、當頁標記、手機選單收合和預設值。前端型別、翻譯、建置及 37 項測試通過。截圖可對照[深色](evidence/team-access/settings-dark.png)、[淺色](evidence/team-access/settings-light.png)、[手機側欄](evidence/team-access/settings-mobile.png)與[試用預設](evidence/team-access/default-trial.png)。
+- 只換前端及對應原始碼包，保留舊版資源和本站備份。專用服務切換約 7.2 秒。重開時 49 張非監測資料表、專案檔案與權限比對一致。沒有資料庫結構或共用入口變更。
+- [正式 HTTPS 驗證](evidence/team-access/settings-public.json)確認首頁與 21 個現役檔案、3 個舊版檔案內容相符。健康回應 200，6 個受保護端點匿名回應 401，WebSocket 可連線。正式站只測匿名存取與登入畫面，未用正式帳號或實體手機驗收。
