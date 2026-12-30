@@ -1,0 +1,53 @@
+{
+  "assets": [
+    "assets/EditorPage-C3QZ6R9U.js",
+    "assets/account-D88RKyRt.js",
+    "assets/admin-BLct2Bgn.js",
+    "assets/admin-BYsPFQz6.js",
+    "assets/admin-BoCe4vzp.js",
+    "assets/admin-ClAkTZ0-.js",
+    "assets/admin-DEeyC6mB.js",
+    "assets/admin-DGMsl2hA.js",
+    "assets/admin-DIYkzWWq.js",
+    "assets/admin-DYgS17CI.js",
+    "assets/admin-DvbowqlA.js",
+    "assets/admin-J83E2hks.js",
+    "assets/admin-JczyZ_Xq.js",
+    "assets/admin-ixJ2YN7U.js",
+    "assets/admin-uxLjQKLN.js",
+    "assets/admin-wpt4gAaM.js",
+    "assets/index-Ca8-oxmi.css",
+    "assets/index-CptwHDvq.js",
+    "assets/invites-ZvLOZsZf.js",
+    "assets/users-BHy4rkQc.js",
+    "workspace-source.tar.gz"
+  ],
+  "anon": {
+    "health": 200,
+    "admin/users": 401,
+    "admin/invites": 401,
+    "admin/users/unassigned/allowance": 401,
+    "admin/invitation-slots": 401,
+    "projects": 401,
+    "projects/abcdefghijklmno1/writing": 401
+  },
+  "views": [
+    {
+      "width": 390,
+      "lang": "zh-TW",
+      "errors": 0
+    },
+    {
+      "width": 1440,
+      "lang": "en",
+      "errors": 0
+    }
+  ],
+  "previousAssets": [
+    "assets/index-CyK8iRRE.css",
+    "assets/invites-Bxdzy-3G.js",
+    "assets/index-CdELKNYj.js"
+  ],
+  "release": "20000ad34765b6df60b381d8ceef46e7fd881b488e6470d302e6cde02d41c166",
+  "ws": true
+}
