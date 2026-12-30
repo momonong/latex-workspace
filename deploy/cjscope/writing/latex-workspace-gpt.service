@@ -1,0 +1,37 @@
+[Unit]
+Description=LaTeX Workspace restricted grant writing service
+Requires=latex-workspace-gpt.socket
+After=latex-workspace-gpt.socket
+
+[Service]
+Type=exec
+DynamicUser=yes
+StateDirectory=latex-workspace-gpt
+StateDirectoryMode=0700
+LoadCredential=grant:/etc/latex-workspace/writing.key
+ExecStart=/usr/bin/python3 -IB /usr/local/lib/latex-workspace-gpt/relay.py
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+PrivateDevices=yes
+PrivateTmp=yes
+PrivateIPC=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectControlGroups=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectProc=invisible
+InaccessiblePaths=/var/lib/latex-workspace /opt/latex-workspace /etc/latex-workspace /var/backups
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+LimitCORE=0
+UMask=0077
+MemoryMax=96M
+CPUQuota=40%
+TasksMax=12
+StandardOutput=null
+StandardError=null

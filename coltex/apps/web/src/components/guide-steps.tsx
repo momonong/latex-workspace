@@ -25,7 +25,7 @@ export function guideSteps(zh: boolean): GuideStep[] {
     {
       topic: say('專案清單', 'Projects'), icon: FilePlus2,
       title: say('從一份期末報告開始', 'Start a class report'),
-      instruction: say('在專案清單按「新增專案」，輸入名稱並選範本。已有 Overleaf 專案就按「匯入」，選擇整份原始碼 ZIP。',
+      instruction: say('在專案清單按「新增專案」，輸入名稱並選範本。\n已有 Overleaf 專案就按「匯入」，選擇整份原始碼 ZIP。',
         'Choose New project, give it a name and pick a template. For an existing Overleaf project, choose Import and select the source ZIP.'),
       examples: [
         [say('新增專案', 'New project'), <div><strong>{report}</strong><p>{say('從範本開啟主文件 main.tex', 'Start with main.tex from a template')}</p></div>],
@@ -102,15 +102,15 @@ export function guideSteps(zh: boolean): GuideStep[] {
     {
       topic: say('AI 寫作', 'AI writing'), icon: PenLine,
       title: say('整理寫作指令與選文', 'Prepare a prompt and passage'),
-      instruction: say('目前僅供預覽，純贈額尚未核對，無法送出。選取文字後開「AI 寫作」，選指令範本，或貼上 Claude Code 等工具整理的指令。',
-        'Preview only. Sending is locked until grant-only access is verified. Select text, open AI writing, then choose a template or paste instructions prepared in a tool such as Claude Code.'),
+      instruction: say('選一小段文字，開啟「AI 寫作」，選範本或貼上整理好的指令。專案開啟雲端寫作後，有 AI 權限的擁有者和編輯者各自使用個人額度。贈額暫不可用時仍可複製指令。',
+        'Select a passage, open AI writing, then choose a template or paste a prompt. Once the owner enables cloud writing, authorized owners and editors use their own allowances. You can copy prompts even when the grant is unavailable.'),
       examples: [
-        [say('指令範例', 'Prompt'), say('請精簡英文句子，保留數據與 LaTeX 指令。\nWe made a measurement of the shadows at noon.',
+        [say('指令範例', 'Prompt'), say('精簡英文，保留數據與 LaTeX 指令。\nWe made a measurement of the shadows at noon.',
           'Make this sentence concise. Keep all data and LaTeX commands.\nWe made a measurement of the shadows at noon.')],
         [say('範例差異', 'Sample diff'), <p>We <del>made a measurement of</del> <ins className="font-medium text-(--lw-deep)">measured</ins> the shadows at noon.</p>],
       ],
-      tip: say('送出前核對額度和要傳給 OpenAI 的原文與指令。避免傳送敏感資料。收到回覆後先比對差異，核對數字與引用再採用。',
-        'Check the budget, text and instructions before sending them to OpenAI. Leave out sensitive material. Review the diff and verify numbers and citations before using the result.'),
+      tip: say('移除敏感資料，確認這次願意提供給 OpenAI 的指令與片段，勾選同意再按「產生建議」。採用前先比對差異，核對數字與引用。',
+        'Remove sensitive details. Check the instructions and excerpt to share with OpenAI, give consent and select Generate. Review the changes, numbers and citations before applying.'),
     },
     {
       topic: say('送審與訪客', 'Review copies'), icon: BookOpenText,

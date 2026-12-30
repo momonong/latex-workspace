@@ -10,6 +10,7 @@ import { ConversationStore } from '../src/ai/conversations.ts'
 import { SkillStore } from '../src/ai/skills.ts'
 import { SkillChatStore, SkillWorkshops } from '../src/ai/workshop.ts'
 import { buildApp } from '../src/app.ts'
+import type { GrantClient } from '../src/workspace/writing.ts'
 import { NetworkService } from '../src/network/service.ts'
 import { TailscaleClient } from '../src/network/tailscale.ts'
 import { BackupService } from '../src/backup/service.ts'
@@ -80,7 +81,7 @@ async function s3TestStore(dataDir: string) {
 }
 
 /** `builtinSkills`: a folder of built-in skills (none by default, so tests see only what they create). */
-export async function createTestApp(options: { builtinSkills?: string } = {}) {
+export async function createTestApp(options: { builtinSkills?: string; writingClient?: GrantClient } = {}) {
   const db = createDb(await resetTestDatabase())
   await runMigrations(db)
   const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'coltex-test-'))
@@ -249,7 +250,7 @@ export async function createTestApp(options: { builtinSkills?: string } = {}) {
   const templates = new TemplateService(db, store, collab)
   const review = new ReviewService({ db, collab, history, notifications })
   const app = await buildApp(
-    { db, auth, accounts, projects, store, queue, collab, ai, aiSessions, skills, skillChats, history, review, convert: new ConvertService({ store, collab, projects, history, queue, templates }), word: new WordExport({ store, collab, queue, outputsDir }), groups: new GroupService(db, notifications, { closeUser: (projectId, userId) => collab.closeUser(projectId, userId) }), notifications, monitor, backup, references, gitBridge, templates, linkedFiles, builds, network, signIns, places },
+    { ...{ writingClient: options.writingClient }, db, auth, accounts, projects, store, queue, collab, ai, aiSessions, skills, skillChats, history, review, convert: new ConvertService({ store, collab, projects, history, queue, templates }), word: new WordExport({ store, collab, queue, outputsDir }), groups: new GroupService(db, notifications, { closeUser: (projectId, userId) => collab.closeUser(projectId, userId) }), notifications, monitor, backup, references, gitBridge, templates, linkedFiles, builds, network, signIns, places },
     { logger: false, handleUpgrade: (req, socket, head) => collab.handleUpgrade(req, socket, head) },
   )
   return {

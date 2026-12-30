@@ -16,6 +16,12 @@ type AccountLimits = WorkspaceAllowance & {
   reserved: number
   accepted: number
   available: boolean
+  usedCents: number
+  heldCents: number
+}
+
+function amountUSD(cents: number) {
+  return Number.isSafeInteger(cents) ? 'US$' + (cents / 100).toFixed(2) : '—'
 }
 
 type FieldsProps = {
@@ -73,8 +79,8 @@ export function AllowanceFields({ value, onChange, manager }: FieldsProps) {
           onCheckedChange={aiEnabled => onChange({ ...value, aiEnabled })} />
       </Field>
       <LimitField label={zh ? 'AI 累計上限（美元）' : 'Cumulative AI limit (USD)'} dollars
-        hint={zh ? '0 至 10,000 美元，最多兩位小數。僅使用贈額，累計用量不會自動重置。' :
-          'US$0 to US$10,000, up to two decimal places. Grant only. Usage does not reset automatically.'}
+        hint={zh ? '0 至 10,000 美元，最多兩位小數。這是個人上限，不會占用等額贈額。用量不自動重置。' :
+          'US$0 to US$10,000, up to two decimal places. This cap reserves no grant credit. Usage does not reset automatically.'}
         value={value.budgetCents} onChange={budgetCents => onChange({ ...value, budgetCents })} />
     </div>
   )
@@ -162,19 +168,23 @@ function LimitsDialog({ user, label, close }: { user: ManagedUser; label: string
         {data && draft ? (
           <>
             <div className="grid gap-3 rounded-lg bg-muted/60 p-3">
-              {manager && <dl className="grid gap-2">
-                {[[zh ? '已註冊人數' : 'Registered', data.accepted],
-                  [zh ? '待用邀請連結' : 'Pending invitation links', data.reserved]].map(([name, amount]) => (
+              <dl className="grid gap-2">
+                {[...(manager ? [[zh ? '已註冊人數' : 'Registered', data.accepted],
+                  [zh ? '待用邀請連結' : 'Pending invitation links', data.reserved]] : []),
+                  [zh ? '個人已用' : 'AI used', amountUSD(data.usedCents)],
+                  [zh ? '個人預留' : 'AI on hold', amountUSD(data.heldCents)]].map(([name, amount]) => (
                   <div key={name} className="flex flex-wrap items-baseline justify-between gap-x-3">
                     <dt className="text-muted-foreground">{name}</dt>
                     <dd className="font-medium tabular-nums">{amount}</dd>
                   </div>
                 ))}
-              </dl>}
+              </dl>
               <p className="text-sm text-muted-foreground">
-                {data.available ? (zh ? '已核對 GPT 贈額。' : 'GPT grant verified.') :
-                  (zh ? '尚未核對 GPT 贈額。可先設定額度，AI 送出功能暫停。' :
-                    'GPT grant unverified. Limits can be set now. Sending is paused.')}
+                {data.available ? (zh ? '全站贈額可用。每次送出時會核對個人與全站額度。' :
+                  'Site grant available. Each request checks both the personal and site limits.') :
+                  (zh ? '全站贈額暫不可用。可先設定個人上限，AI 送出已暫停。' :
+                    'Site grant unavailable. You can set limits while sending is paused.')}
+                {data.heldCents > 0 && (zh ? ' 預留金額待結果確認後結算。' : ' Holds await confirmation of request outcomes.')}
               </p>
             </div>
             <fieldset disabled={saving || needsRead} className="min-w-0">

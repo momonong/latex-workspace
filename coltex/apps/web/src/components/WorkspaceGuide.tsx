@@ -1,5 +1,5 @@
 // LaTeX Workspace · 2026-12-30 · The guide uses local examples only.
-import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, BookOpen, Check } from 'lucide-react'
 import { useLocale } from '@/lib/i18n'
 import { LogoMark } from './brand'
@@ -43,7 +43,7 @@ export function WorkspaceGuide({ open, onOpenChange, children }: {
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
           showCloseButton={false}
-          className="lw-shell flex max-h-[calc(100dvh-1rem)] flex-col gap-0 overflow-hidden p-0 max-w-[calc(100%-1rem)] sm:max-w-3xl"
+          className="lw-shell flex h-[min(42rem,calc(100dvh-1rem))] max-w-[calc(100%-1rem)] flex-col gap-0 overflow-y-auto p-0 text-base sm:h-[min(42rem,calc(100dvh-2rem))] sm:max-w-[min(68rem,calc(100%-2rem))]"
           onOpenAutoFocus={event => {
             event.preventDefault()
             if (event.target instanceof HTMLElement) event.target.querySelector<HTMLElement>('[data-slot=dialog-title]')?.focus()
@@ -66,54 +66,59 @@ export function WorkspaceGuide({ open, onOpenChange, children }: {
 
 function Tour({ zh, label, finish }: { zh: boolean; label: string; finish: () => void }) {
   const [index, select] = useState(0)
+  const currentTopic = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    currentTopic.current?.scrollIntoView({ block: 'nearest' })
+  }, [index])
   const steps = guideSteps(zh)
   const step = steps[index]!
   const last = index === steps.length - 1
   const topics = zh ? '選擇主題' : 'Choose a topic'
   return (
     <>
-      <header className="flex shrink-0 items-center gap-2 px-4 py-2">
+      <header className="flex shrink-0 items-center gap-2 px-4 py-1.5 md:gap-3 md:px-6 md:py-3">
         <LogoMark size={24} />
-        <DialogTitle tabIndex={-1} className="outline-none">
-          <span className="mr-2 hidden font-serif md:inline">LaTeX Workspace</span>{label}
+        <DialogTitle tabIndex={-1} className="leading-snug outline-none md:text-lg">
+          <span className="mr-3 hidden border-r border-(--lw-rule) pr-3 font-serif md:inline">LaTeX Workspace</span>{label}
         </DialogTitle>
-        <span className="ml-auto text-xs text-muted-foreground tabular-nums">{index + 1} / {steps.length}</span>
+        <span className="ml-auto text-sm text-muted-foreground tabular-nums">{index + 1} / {steps.length}</span>
         <DialogClose asChild>
-          <Button variant="ghost" className="max-md:h-11">{last ? (zh ? '關閉' : 'Close') : (zh ? '略過' : 'Skip')}</Button>
+          <Button variant="ghost" className="h-11 px-3 md:text-base">{last ? (zh ? '關閉' : 'Close') : (zh ? '略過' : 'Skip')}</Button>
         </DialogClose>
       </header>
       <select
-        className="mx-3 mb-2 h-11 shrink-0 rounded-lg border border-input bg-card px-2 text-base md:hidden"
+        className="mx-3 mb-2 h-11 shrink-0 rounded-lg border border-input bg-card px-3 text-base min-[56rem]:hidden"
         aria-label={topics} value={index} onChange={event => select(Number(event.target.value))}
       >
         {steps.map(({ topic }, i) => <option key={topic} value={i}>{topic}</option>)}
       </select>
-      <div className="flex min-h-0 gap-2 p-2 pt-0">
-        <nav className="hidden w-48 shrink-0 flex-col gap-1 overflow-y-auto md:flex" aria-label={topics}>
+      <div className="flex min-h-40 flex-1 gap-4 p-2 pt-0 md:px-4 md:pb-4">
+        <nav className="hidden w-56 shrink-0 flex-col gap-1 overflow-y-auto overscroll-contain min-[56rem]:flex lg:w-60" aria-label={topics}>
           {steps.map(({ topic, icon: Icon }, i) => (
             <button
-              type="button" key={topic} aria-current={index === i ? 'step' : undefined}
-              className="flex min-h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-left text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current=step]:bg-(--lw-selected) aria-[current=step]:font-medium aria-[current=step]:text-foreground"
+              type="button" key={topic} ref={index === i ? currentTopic : null} aria-current={index === i ? 'step' : undefined}
+              className="flex min-h-12 shrink-0 items-center gap-3 rounded-lg px-4 py-2 text-left leading-snug text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current=step]:bg-(--lw-selected) aria-[current=step]:font-medium aria-[current=step]:text-foreground"
               onClick={() => select(i)}
             >
-              <Icon className="size-4 shrink-0" />{topic}
+              <Icon className="size-5 shrink-0" strokeWidth={1.7} />{topic}
             </button>
           ))}
         </nav>
         <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border bg-card">
-          <div key={index} className="min-h-0 flex-1 overflow-y-auto p-4 md:p-6">
+          <div key={index} tabIndex={0} role="region" aria-label={step.topic}
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 leading-7 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:p-7 lg:px-10 lg:py-8">
             <div aria-live="polite" aria-atomic="true">
-              <h3 className="text-xl leading-snug font-semibold tracking-tight md:text-2xl">{step.title}</h3>
-              <p className="mt-2 leading-relaxed">{step.instruction}</p>
+              <h3 className="text-2xl text-balance leading-snug font-semibold tracking-tight md:text-[1.75rem]">{step.title}</h3>
+              <p className="mt-3 whitespace-pre-line md:text-lg md:leading-8">{step.instruction}</p>
             </div>
             <Example step={step} zh={zh} />
-            <p className="mt-4 leading-relaxed text-muted-foreground">{step.tip}</p>
+            <p className="mt-5 text-balance text-muted-foreground md:mt-6">{step.tip}</p>
           </div>
-          <footer className="flex shrink-0 items-center justify-between gap-2 border-t p-3 md:px-5">
-            <Button variant="ghost" disabled={index === 0} onClick={() => select(index - 1)} className="max-md:h-11">
+          <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t px-3 py-2 md:px-7 md:py-4 lg:px-10">
+            <Button variant="ghost" disabled={index === 0} onClick={() => select(index - 1)} className="h-11 md:px-4 md:text-base">
               <ArrowLeft />{zh ? '上一步' : 'Back'}
             </Button>
-            <Button onClick={last ? finish : () => select(index + 1)} className="max-md:h-11">
+            <Button onClick={last ? finish : () => select(index + 1)} className="h-11 md:px-5 md:text-base">
               {last ? <><Check />{zh ? '完成導覽' : 'Finish guide'}</> : <>{zh ? '下一步' : 'Next'}<ArrowRight /></>}
             </Button>
           </footer>
@@ -126,19 +131,19 @@ function Tour({ zh, label, finish }: { zh: boolean; label: string; finish: () =>
 function Example({ step, zh }: { step: GuideStep; zh: boolean }) {
   const [choice, choose] = useState(0)
   return (
-    <div className="mt-5">
-      <DialogDescription className="text-xs">
-        {zh ? '切換下方範例試試看，不會更動專案或傳送資料。' : 'Try the examples below. Nothing is saved or sent.'}
+    <div className="mt-6 md:mt-7">
+      <DialogDescription className="text-sm leading-6">
+        {zh ? '試用範例不會更動專案或傳送資料。' : 'Try the examples below. Nothing is saved or sent.'}
       </DialogDescription>
-      <div role="group" aria-label={step.topic} className="mt-1 flex flex-wrap gap-x-4 border-b">
+      <div role="group" aria-label={step.topic} className="mt-1 flex flex-wrap gap-x-5 border-b md:gap-x-7">
         {step.examples.map(([name], i) => (
           <button
             type="button" key={name} aria-pressed={choice === i} onClick={() => choose(i)}
-            className="min-h-11 border-b-2 border-transparent text-muted-foreground hover:text-foreground focus-visible:outline-ring aria-pressed:border-(--lw-deep) aria-pressed:font-medium aria-pressed:text-(--lw-deep) md:min-h-9"
+            className="min-h-11 min-w-11 px-1 border-b-2 border-transparent text-muted-foreground hover:text-foreground focus-visible:outline-ring aria-pressed:border-(--lw-deep) aria-pressed:font-medium aria-pressed:text-(--lw-deep)"
           >{name}</button>
         ))}
       </div>
-      <div role="status" className="grid min-h-20 content-center rounded-b-lg bg-(--lw-frame) px-4 py-3 leading-relaxed whitespace-pre-line [overflow-wrap:anywhere]">
+      <div role="status" className="grid min-h-24 grid-cols-1 content-center rounded-b-lg bg-(--lw-frame) p-4 whitespace-pre-line [overflow-wrap:anywhere] md:min-h-28 md:px-6 md:py-5">
         {step.examples[choice]![1]}
       </div>
     </div>
