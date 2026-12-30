@@ -1,12 +1,23 @@
 // LaTeX Workspace · 2026-12-20
+import {
+  CircleUserRound,
+  DatabaseBackup,
+  History,
+  LayoutDashboard,
+  MailPlus,
+  Palette,
+  UserRoundCog,
+  UsersRound,
+  type LucideIcon,
+} from 'lucide-react'
 import { t, tk } from '@/lib/i18n'
 
-export type SettingsItem = { title: string; href: string; route: string }
+export type SettingsItem = { icon: LucideIcon; title: string; href: string; route: string }
 
 export const PERSONAL: SettingsItem[] = [
-  { title: tk('Account'), href: '#/settings', route: '/settings' },
-  { title: tk('Appearance'), href: '#/settings/appearance', route: '/settings/appearance' },
-  { title: tk('Groups'), href: '#/settings/groups', route: '/settings/groups' },
+  { icon: CircleUserRound, title: tk('Account'), href: '#/settings', route: '/settings' },
+  { icon: Palette, title: tk('Appearance'), href: '#/settings/appearance', route: '/settings/appearance' },
+  { icon: UsersRound, title: tk('Groups'), href: '#/settings/groups', route: '/settings/groups' },
 ]
 
 /** Only people who have the AI agent see its skills page (Settings → AI is for everyone: MCP agents bring their own model). */
@@ -19,11 +30,11 @@ export function personalItems(aiAvailable: boolean | undefined): SettingsItem[] 
 
 /** Instance administration; only the system administrator sees (and can open) all of these. */
 export const ADMIN: SettingsItem[] = [
-  { title: tk('Overview'), href: '#/admin', route: '/admin' },
-  { title: tk('Manage users'), href: '#/admin/users', route: '/admin/users' },
-  { title: tk('Sign-ins'), href: '#/admin/sign-ins', route: '/admin/sign-ins' },
-  { title: tk('Invitations'), href: '#/admin/invites', route: '/admin/invites' },
-  { title: tk('Storage & backups'), href: '#/admin/backups', route: '/admin/backups' },
+  { icon: LayoutDashboard, title: tk('Overview'), href: '#/admin', route: '/admin' },
+  { icon: UserRoundCog, title: tk('Manage users'), href: '#/admin/users', route: '/admin/users' },
+  { icon: History, title: tk('Sign-ins'), href: '#/admin/sign-ins', route: '/admin/sign-ins' },
+  { icon: MailPlus, title: tk('Invitations'), href: '#/admin/invites', route: '/admin/invites' },
+  { icon: DatabaseBackup, title: tk('Storage & backups'), href: '#/admin/backups', route: '/admin/backups' },
 ]
 
 /** The pages admins (team leaders) share with the system administrator: only their invitations. */

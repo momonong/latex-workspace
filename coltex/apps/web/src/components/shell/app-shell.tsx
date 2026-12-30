@@ -1,5 +1,5 @@
 // LaTeX Workspace · 2026-12-20 · Shared workspace navigation and source access.
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, useId, type ReactNode } from 'react'
 import {
   Archive,
   ArrowLeft,
@@ -150,19 +150,26 @@ function TagsGroup({ route }: { route: string }) {
 }
 
 function SettingsGroup({ label, items, route }: { label: string; items: SettingsItem[]; route: string }) {
+  const labelId = useId()
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>{label}</SidebarGroupLabel>
-      <SidebarMenu>
-        {items.map(item => (
-          <SidebarMenuItem key={item.href}>
-            <SidebarMenuButton asChild isActive={settingsItemActive(item, route)}>
-              <a href={item.href}>
-                <span>{t(item.title)}</span>
-              </a>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        ))}
+      <SidebarGroupLabel asChild className="mb-1 gap-3 font-semibold tracking-wide after:h-px after:flex-1 after:bg-current/25">
+        <h2 id={labelId}>{label}</h2>
+      </SidebarGroupLabel>
+      <SidebarMenu aria-labelledby={labelId}>
+        {items.map(item => {
+          const active = settingsItemActive(item, route)
+          return (
+            <SidebarMenuItem key={item.href}>
+              <SidebarMenuButton asChild isActive={active}>
+                <a href={item.href} aria-current={active ? 'page' : undefined}>
+                  <item.icon aria-hidden="true" />
+                  <span>{t(item.title)}</span>
+                </a>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )
+        })}
       </SidebarMenu>
     </SidebarGroup>
   )
