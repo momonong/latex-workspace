@@ -1,0 +1,341 @@
+// LaTeX Workspace · 2026-12-31 · Author-only, explicit, single-turn GPT writing.
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { diffWordsWithSpace } from 'diff'
+import { ArrowLeft, Copy, PenLine, Send } from 'lucide-react'
+import { toast } from 'sonner'
+import { ApiError, request } from '../lib/api.ts'
+import { copyText } from '../lib/clipboard.ts'
+import { getLocale, intlLocale } from '../lib/i18n.ts'
+import type { CodeEditorHandle } from './CodeEditor.tsx'
+import { Button } from './ui/button.tsx'
+import { Checkbox } from './ui/checkbox.tsx'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dialog.tsx'
+import { Spinner } from './ui/spinner.tsx'
+import { Switch } from './ui/switch.tsx'
+import { Textarea } from './ui/textarea.tsx'
+import { canReplace, capture, excerptLimit, instructionLimit, matches, wholeDocument } from './writing-selection.ts'
+
+type Access = {
+  owner: boolean
+  projectEnabled: boolean
+  allowed: boolean
+  budgetCents: number
+  remainingCents: number
+  available: boolean
+}
+
+type Props = {
+  projectId: string
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  editor: CodeEditorHandle | null
+  docId?: string
+  latex: boolean
+  synced: boolean
+}
+
+const templates = [
+  ['潤飾', 'Polish', '潤飾語句，保留語言、原意與所有數值。只回傳修訂後的文字。', 'Polish the prose in its original language. Keep the meaning and all figures. Return only the revision.'],
+  ['翻譯', 'Translate', '將英文翻為繁體中文，中文翻為英文。保留 LaTeX 指令。只回傳譯文。', 'Translate English to Traditional Chinese or Chinese to English. Preserve LaTeX commands. Return only the translation.'],
+  ['改寫', 'Rewrite', '用更簡潔的語句改寫，保留原意和引用。只回傳改寫後的文字。', 'Rewrite concisely, preserving meaning and citations. Return only the revision.'],
+  ['草稿', 'Draft', '依照下方要點撰寫草稿。標示待補資訊，勿虛構數據或文獻。', 'Draft a passage from these notes. Flag gaps without inventing data or sources.'],
+  ['公式', 'Equation', '將下方描述寫成 LaTeX 公式，並說明變數。', 'Express the description as a LaTeX equation and define its variables.'],
+  ['表格', 'Table', '以所附資料製作 LaTeX 表格，保留單位與精度。', 'Build a LaTeX table from these data, preserving units and precision.'],
+  ['編譯錯誤', 'Compile error', '解釋這段編譯錯誤，指出可能原因與最小修正。', 'Explain this compilation error, its likely cause and the smallest fix.'],
+  ['引用檢查', 'Check citations', '只比對片段中的引用鍵與所附文獻條目，標出不一致與無法驗證之處。', 'Compare citation keys only against the supplied entries. Flag mismatches and unverifiable references.'],
+] as const
+
+function json(method: 'POST' | 'PUT', body: unknown): RequestInit {
+  return { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }
+}
+
+function Changes({ before, after }: { before: string; after: string }) {
+  // Bound the diff cost for a translation or a long, unrelated answer.
+  const edits = useMemo(() => diffWordsWithSpace(before, after, { maxEditLength: 500 }), [before, after])
+  const parts = edits ?? [{ value: before, removed: true, added: false }, { value: after, added: true, removed: false }]
+  return parts.map((p, i) => p.removed ?
+    <del key={i} className="bg-red-50 text-red-900 dark:bg-red-500/15 dark:text-red-200">{p.value}</del> : p.added ?
+    <ins key={i} className="bg-emerald-50 text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-200">{p.value}</ins> :
+    <span key={i}>{p.value}</span>)
+}
+
+export function WritingAssistant(props: Props) {
+  // Keep an in-flight request alive when the dialog is hidden. Never repeat a submission on reopen.
+  const [keep, setKeep] = useState(false)
+  return props.open || keep ? <Composer {...props} retain={setKeep} /> : null
+}
+
+function Composer({ projectId, editor, docId, synced, latex, open, onOpenChange, retain }: Props & {
+  retain: (keep: boolean) => void
+}) {
+  const zh = getLocale() === 'zh-TW'
+  const url = '/api/projects/' + encodeURIComponent(projectId) + '/writing'
+  const [access, setAccess] = useState<Access>()
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [reload, setReload] = useState(0)
+  const [saving, setSaving] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const pending = useRef(false)
+  const [error, setError] = useState('')
+  const [consent, setConsent] = useState(false)
+  const [instruction, setInstruction] = useState('')
+  const [result, setResult] = useState('')
+  const [diff, setDiff] = useState(false)
+  const prompt = useRef<HTMLTextAreaElement>(null)
+  useSyncExternalStore(
+    useCallback(cb => editor?.subscribe(cb) ?? (() => {}), [editor]),
+    () => editor?.getView()?.state,
+  )
+  const view = editor?.getView() ?? null
+  const [source, setSource] = useState(() => capture(view, docId))
+  const [text, setText] = useState(source?.text ?? '')
+  const selected = !!source && source.text === text
+  const stale = source && !matches(source, view, docId)
+  const whole = wholeDocument(view, instruction, text)
+  const oversize = instruction.length > instructionLimit || text.length > excerptLimit
+  const money = (cents: number) => (cents / 100).toLocaleString(intlLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const blocked = !access ? '' :
+    !access.available ? (zh ? '贈額服務尚未就緒，已暫停送出。' : 'Sending is paused until grant access is ready.') :
+    !access.projectEnabled ? (access.owner ?
+      (zh ? '開啟後，獲授權的擁有者與編輯者可送出片段。' : 'Enable for authorized owners and editors.') :
+      (zh ? '請專案擁有者開啟雲端寫作。' : 'Ask the owner to enable cloud writing.')) :
+    !access.allowed ? (zh ? '請管理員開通你的 AI 權限。' : 'Ask the administrator for AI access.') :
+    !(access.remainingCents > 0) ? (zh ? '可用額度已用完。' : 'No allowance remaining.') : ''
+  const ready = access && !blocked && !saving && !busy && consent && instruction.trim() &&
+    !whole && !oversize && !stale && !result
+  const applyAllowed = () => !!(source && selected && synced && latex && canReplace(source, editor?.getView() ?? null, docId, result))
+  const replaceable = !!result && applyAllowed()
+
+  useEffect(() => {
+    if (!open || saving || busy) return
+    let live = true
+    setLoadFailed(false)
+    request<Access>(url).then(value => {
+      if (live) setAccess(value)
+    }, () => {
+      if (live) {
+        setAccess(undefined)
+        setLoadFailed(true)
+      }
+    })
+    return () => { live = false }
+  }, [url, open, reload, saving, busy])
+
+  async function toggle(enabled: boolean) {
+    if (!access?.owner || saving || busy) return
+    setConsent(false)
+    setSaving(true)
+    try {
+      setAccess(await request<Access>(url, json('PUT', { enabled })))
+    } catch {
+      setAccess(undefined)
+      toast.error(zh ? '無法確認專案設定，請重新核對。' : 'Could not confirm the project setting. Check it again.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function submit() {
+    if (!ready || pending.current) return
+    pending.current = true
+    retain(true)
+    setBusy(true)
+    setConsent(false)
+    setError('')
+    setAccess(undefined)
+    try {
+      const response = await request<{ text: string }>(url, json('POST', {
+        instruction, text, requestId: crypto.randomUUID(),
+      }))
+      if (!response.text?.trim()) throw new Error('No suggestion')
+      setResult(response.text)
+      setDiff(!!text.trim() && response.text !== text)
+    } catch (e) {
+      setError(e instanceof ApiError && e.status < 500 ?
+        (zh ? '請求未完成。' : 'Request declined. ') + e.message :
+        (zh ? '無法確認結果，未自動重送。再次送出前請先核對額度。' :
+          'Result unknown. No automatic retry. Check your allowance before sending again.'))
+    } finally {
+      setBusy(false)
+      pending.current = false
+    }
+  }
+
+  function apply() {
+    const current = editor?.getView()
+    if (!current || !source || !applyAllowed()) {
+      toast.error(zh ? '無法確認原文，請複製建議後手動比對。' : 'The selection could not be verified. Copy and compare manually.')
+      return
+    }
+    const { from, to } = source.selection.main
+    current.dispatch({ changes: { from, to, insert: result }, userEvent: 'input.replace' })
+    retain(false)
+    onOpenChange(false)
+    current.focus()
+  }
+
+  async function copy(value: string) {
+    if (await copyText(value).catch(() => false)) toast.success(zh ? '已複製' : 'Copied')
+    else toast.error(zh ? '無法複製，請選取文字後手動複製。' : 'Select and copy the text manually.')
+  }
+
+  function edit(next: string) {
+    setInstruction(next)
+    setConsent(false)
+  }
+
+  function useCurrent() {
+    const next = capture(view, docId)
+    setSource(next)
+    setText(next?.text ?? '')
+    setConsent(false)
+    setResult('')
+    setError('')
+    retain(false)
+  }
+
+  const projectLabel = zh ? '此專案的雲端寫作' : 'Cloud writing for this project'
+  return (
+    <Dialog open={open} onOpenChange={next => {
+      if (!next) {
+        setConsent(false)
+        if (!busy && !error) retain(false)
+      }
+      onOpenChange(next)
+    }}>
+      <DialogContent className="max-h-[92dvh] grid-cols-1 overflow-y-auto sm:max-w-xl sm:p-6"
+        onOpenAutoFocus={event => {
+          if (prompt.current && !busy) {
+            event.preventDefault()
+            prompt.current.focus({ preventScroll: true })
+          }
+        }}>
+        <div className="grid gap-2 pr-7">
+          <DialogTitle className="flex items-center gap-2 text-lg">
+            <PenLine className="size-5" />{zh ? 'GPT 寫作助手' : 'GPT writing assistant'}
+          </DialogTitle>
+          <DialogDescription className="text-sm tabular-nums" aria-live="polite">
+            {busy ? (zh ? '正在產生建議，可先關閉視窗，稍後回來查看。' : 'Generating. You can close this dialog and return later.') :
+              loadFailed ? (zh ? '無法讀取權限與額度。' : 'Access and allowance unavailable.') :
+              !access ? (zh ? '正在核對使用權限…' : 'Checking access…') :
+              access.allowed && !access.available ? (zh ? '個人累計上限 ' : 'Personal cap ') + 'US$' + money(access.budgetCents) :
+              access.allowed ? (zh ? '剩餘額度 ' : 'Remaining ') +
+                'US$' + money(access.remainingCents) + ' / ' + money(access.budgetCents) +
+                (zh ? '（個人累計上限，不會自動重置）' : ' · Personal lifetime cap, no automatic reset') :
+                (zh ? '此帳號尚未開通 AI 權限。' : 'AI is disabled for this account.')}
+          </DialogDescription>
+          {loadFailed && <Button className="justify-self-start" variant="outline" onClick={() => setReload(n => n + 1)}>
+            {zh ? '重新讀取設定' : 'Reload settings'}
+          </Button>}
+        </div>
+        {access && (access.owner || blocked) && (
+          <div className="flex items-center justify-between gap-4 rounded-lg bg-muted/60 px-3 py-2.5">
+            <div className="grid gap-1">
+              {access.owner && <span className="font-medium">{projectLabel}</span>}
+              {access.owner && access.projectEnabled && !blocked && <p className="text-sm text-muted-foreground">
+                {zh ? '僅限獲授權的擁有者與編輯者使用。' : 'Only authorized owners and editors can use this feature.'}
+              </p>}
+              {blocked && <p className="text-sm text-muted-foreground">{blocked}</p>}
+            </div>
+            {access.owner && <Switch checked={access.projectEnabled} disabled={!access.available || saving || busy} onCheckedChange={toggle}
+              aria-label={projectLabel} />}
+          </div>
+        )}
+        {result ? (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 role="status" className="font-medium">{zh ? '寫作建議' : 'Suggestion'}</h3>
+              {!!text.trim() && result !== text && (
+                <label className="flex min-h-8 items-center gap-2">
+                  <Checkbox checked={diff} onCheckedChange={v => setDiff(v === true)} />
+                  {zh ? '顯示原文差異' : 'Show changes'}
+                </label>
+              )}
+            </div>
+            <div className="max-h-[40dvh] overflow-auto rounded-lg border p-3 leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]">
+              {diff ? <Changes before={text} after={result} /> : result}
+            </div>
+            <p className="text-sm text-muted-foreground">
+              {stale ? (zh ? '檔案或選取範圍已變更，請複製後手動比對。' : 'File or selection changed. Copy and compare manually.') :
+                replaceable ? (zh ? '請核對內容與引用。套用只會取代原本選取的文字。' : 'Check claims and citations. Applying replaces only the original selection.') :
+                  (zh ? '僅可直接替換已同步的單行純文字。請先核對建議，再複製使用。' : 'Only synced, single-line prose can be replaced. Review before copying.')}
+            </p>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <Button className="mr-auto max-sm:h-11" variant="ghost" onClick={() => setResult('')}>
+                <ArrowLeft />{zh ? '修改指令' : 'Edit prompt'}
+              </Button>
+              <Button className="max-sm:h-11" variant={replaceable ? 'outline' : 'default'} onClick={() => void copy(result)}>
+                <Copy />{zh ? '複製建議' : 'Copy suggestion'}
+              </Button>
+              {replaceable && <Button className="max-sm:h-11" onClick={apply}>{zh ? '套用至選取文字' : 'Replace selection'}</Button>}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="grid gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="writing-prompt" className="font-medium">{zh ? '寫作指令' : 'Instructions'}</label>
+                <select value="" disabled={busy} className="h-9 rounded-lg border border-input bg-popover px-2 max-sm:h-11"
+                  aria-label={zh ? '插入指令範本' : 'Insert a prompt'} onChange={e => {
+                    const template = templates[Number(e.target.value)]
+                    edit(template[zh ? 2 : 3] + (instruction ? '\n' + instruction : ''))
+                    prompt.current?.focus()
+                  }}>
+                  <option value="" disabled>{zh ? '插入指令範本' : 'Insert a prompt'}</option>
+                  {templates.map((v, i) => <option key={i} value={i}>{v[zh ? 0 : 1]}</option>)}
+                </select>
+              </div>
+              <Textarea ref={prompt} id="writing-prompt" className="min-h-24 max-h-52" value={instruction}
+                readOnly={busy} onChange={e => edit(e.target.value)} spellCheck={false}
+                placeholder={zh ? '描述想要的結果，或貼上 Claude Code 整理的完整指令。' :
+                  'Describe your goal or paste a complete prompt prepared in Claude Code.'} />
+              <span className="text-right text-xs text-muted-foreground tabular-nums">{instruction.length} / 4,000</span>
+            </div>
+            <div className="grid gap-2">
+              <label htmlFor="writing-source" className="flex justify-between gap-2 font-medium">
+                {selected ? (zh ? '已選取的原文' : 'Selected source') : (zh ? '參考片段（選填）' : 'Excerpt (optional)')}
+                <span className="text-xs font-normal text-muted-foreground tabular-nums">{text.length} / 12,000</span>
+              </label>
+              <Textarea id="writing-source" className="min-h-24 max-h-52" value={text}
+                readOnly={busy} onChange={e => { setText(e.target.value); setConsent(false) }} spellCheck={false}
+                placeholder={zh ? '貼上短文或錯誤訊息，也可以先在編輯區選取一段文字。' :
+                  'Paste a short passage or error, or select an excerpt before opening.'} />
+              {stale && !busy && <Button variant="outline" onClick={useCurrent}>
+                {zh ? '選取已變更，改用最新選取範圍' : 'Selection changed. Use current selection'}
+              </Button>}
+            </div>
+            {!source && view && !view.state.selection.main.empty && !text && (
+              <p className="text-sm text-muted-foreground">
+                {zh ? '未帶入選取內容。請只選取一段不超過 12,000 字的片段，勿選整份檔案。' :
+                  'Selection omitted. Select one excerpt of at most 12,000 characters, short of the full file.'}
+              </p>
+            )}
+            <label className="flex items-start gap-3 leading-5">
+              <Checkbox className="mt-0.5 shrink-0" checked={consent} disabled={busy || !!blocked || !access || saving}
+                onCheckedChange={v => setConsent(v === true)} />
+              <span>{zh ? '我已確認有權分享上方指令與片段，已移除私人及敏感資料，並同意傳送至 OpenAI。' :
+                'I have permission to share the instructions and excerpt above, have removed private and sensitive data, and agree to send them to OpenAI.'}</span>
+            </label>
+            {(whole || oversize || error) && <p className="text-sm text-destructive [overflow-wrap:anywhere]" role="alert">
+              {whole ? (zh ? '請只提供片段，勿傳送整份文件。' : 'Send an excerpt only, not a complete document.') :
+                oversize ? (zh ? '指令或片段超過上限，請縮短後再送出。' : 'Shorten the instructions or excerpt to fit the limits.') : error}
+            </p>}
+            {error && <button className="justify-self-start underline underline-offset-4" onClick={() => {
+              edit('')
+              useCurrent()
+            }}>{zh ? '清除這次輸入，重新開始' : 'Discard input and start over'}</button>}
+            <div className="flex flex-wrap justify-between gap-2">
+              <Button className="max-sm:h-11" variant="outline" disabled={!instruction.trim() && !text.trim()}
+                onClick={() => void copy([instruction, text].filter(Boolean).join('\n\n'))}>
+                <Copy />{zh ? '複製輸入內容' : 'Copy input'}
+              </Button>
+              <Button className="max-sm:h-11" disabled={!ready} onClick={() => void submit()}>
+                {busy ? <Spinner /> : <Send />}{zh ? '產生建議' : 'Generate'}
+              </Button>
+            </div>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}

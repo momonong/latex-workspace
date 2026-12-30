@@ -213,7 +213,7 @@ export class TemplateService {
       .where(eq(templateGroups.templateId, row.id))
       .orderBy(userGroups.name)
     const users = await this.db
-      .select({ id: user.id, name: user.name, username: user.username, email: user.email })
+      .select({ id: user.id, name: user.name, username: user.username, email: sql<null>`null` })
       .from(templateUsers)
       .innerJoin(user, eq(user.id, templateUsers.userId))
       .where(eq(templateUsers.templateId, row.id))

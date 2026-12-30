@@ -15,6 +15,7 @@ import {
   UpdateProjectBody,
 } from '@coltex/shared'
 import { requireUser, sendWebResponse } from '../auth/fastify.ts'
+import { BadRequestError } from '../errors.ts'
 import type { Deps } from '../deps.ts'
 
 const IdParams = z.object({ id: ProjectId })
@@ -137,6 +138,8 @@ export const projectRoutes: FastifyPluginAsyncZod<Deps> = async (app, { projects
     async (req, reply) => {
       const me = requireUser(req)
       await projects.requireAccess(req.params.id, me.id, 'owner')
+      // Older site-admin clients can still send known addresses. Do not expose that lookup to members.
+      if (req.body.email && me.role !== 'admin') throw new BadRequestError('Choose an account by username')
       const member = await projects.addMember(req.params.id, req.body)
       await notifications.membership(req.params.id, me.id, member.userId, { kind: 'added', role: member.role })
       return reply.code(201).send(member)

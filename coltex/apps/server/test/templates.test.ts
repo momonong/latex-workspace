@@ -78,7 +78,7 @@ describe('project templates', () => {
     source = (await api('POST', '/projects', bob, { name: 'School thesis', template: 'article' })).json().id
     await api('PATCH', `/projects/${source}`, bob, { engine: 'xelatex', spellCheckLanguage: 'en_GB' })
     await api('PUT', `/projects/${source}/files/logo.tex`, bob, 'logo\n', 'text/plain')
-    await api('POST', `/projects/${source}/members`, bob, { email: 'carol@lab.test', role: 'editor' })
+    assert.equal((await api('POST', `/projects/${source}/members`, bob, { userId: await id(carol), role: 'editor' })).statusCode, 201)
     const group = (await api('POST', '/groups', bob, { name: 'Thesis lab' })).json().id
     await api('POST', `/groups/${group}/invites`, bob, { userId: await id(carol) })
     await api('POST', `/groups/${group}/accept`, carol)
@@ -111,6 +111,9 @@ describe('project templates', () => {
 
     // People picked one by one.
     await api('PUT', `/projects/${source}/template`, bob, { ...body({ groupIds: [group], userIds: [await id(dave)] }), name: 'Lab thesis 2026' })
+    const recipients = (await api('GET', `/projects/${source}/template`, carol)).json().audience.users
+    assert.equal(recipients[0].id, await id(dave))
+    assert.equal(recipients[0].email, null)
     assert.deepEqual([(await listed(dave, published.id))?.sharing, (await listed(dave, published.id))?.groups], ['people', []])
 
     // A project from it has the files as they are now, its compiler and spell-check language,

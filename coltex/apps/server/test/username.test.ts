@@ -75,8 +75,9 @@ describe('username accounts', () => {
     const { user } = joined.json()
     assert.equal(user.email, null)
     assert.equal((await post(path, { username: 'again', password })).statusCode, 410)
-    const search = await get('/users/search?q=' + encodeURIComponent('王'), admin)
-    assert.deepEqual(search.json().map((u: { id: string }) => u.id), [user.id])
+    for (const q of ['王', 'Reader']) assert.deepEqual((await get('/users/search?q=' + encodeURIComponent(q), admin)).json(), [])
+    const search = await get('/users/search?q=' + encodeURIComponent('王-2026'), admin)
+    assert.deepEqual(search.json(), [{ id: user.id, username: '王-2026', name: 'Reader', email: null }])
     const project = (await post('/projects', { name: 'New project' }, admin)).json()
     const members = '/projects/' + project.id + '/members'
     const added = await post(members, { userId: user.id, role: 'reviewer' }, admin)

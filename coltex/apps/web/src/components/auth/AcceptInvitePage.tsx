@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import type { InviteInfo } from '@coltex/shared'
 import { api } from '../../lib/api.ts'
 import { authErrorText } from '../../lib/auth-errors.ts'
-import { intlLocale, t } from '../../lib/i18n.ts'
+import { getLocale, intlLocale, t } from '../../lib/i18n.ts'
 import { AuthLayout } from './AuthLayout.tsx'
 import { AccountForm } from './AccountForm.tsx'
 
@@ -43,7 +43,8 @@ function Invitation({ token, onDone }: { token: string; onDone: () => void }) {
       title={t('Create account')}
       subtitle={
         info.role === 'manager'
-          ? t('You were invited as an admin. Expires {date}.', { date: new Date(info.expiresAt).toLocaleDateString(intlLocale()) })
+          ? getLocale() === 'en' ? `You're invited as a team manager. Invite members only. Expires ${new Date(info.expiresAt).toLocaleDateString(intlLocale())}.`
+            : t('You were invited as an admin. Expires {date}.', { date: new Date(info.expiresAt).toLocaleDateString(intlLocale()) })
           : t('You were invited. Expires {date}.', { date: new Date(info.expiresAt).toLocaleDateString(intlLocale()) })
       }
     >

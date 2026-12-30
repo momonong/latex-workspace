@@ -15,9 +15,8 @@ import * as schema from '../db/schema.ts'
 
 /**
  * Account roles for better-auth's admin plugin. Only the system administrator
- * (`admin`, one per instance) has its endpoints. Admins (`manager`) manage
- * their own team through ColTex's routes (`AccountService`), so here they are
- * plain users.
+ * (`admin`, one per instance) has its endpoints. Team managers issue limited member
+ * invitations through AccountService and have no account management access.
  */
 const ac = createAccessControl(defaultStatements)
 const ROLES = { admin: ac.newRole(adminAc.statements), user: ac.newRole(userAc.statements), manager: ac.newRole(userAc.statements) }

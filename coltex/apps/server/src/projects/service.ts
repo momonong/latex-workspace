@@ -235,7 +235,7 @@ export class ProjectService {
 
   async listMembers(projectId: string): Promise<ProjectMember[]> {
     const rows = await this.db
-      .select({ userId: user.id, name: user.name, username: user.username, email: user.email, role: projectMembers.role, groupId: projectMembers.groupId, groupName: userGroups.name })
+      .select({ userId: user.id, name: user.name, username: user.username, email: sql<null>`null`, role: projectMembers.role, groupId: projectMembers.groupId, groupName: userGroups.name })
       .from(projectMembers)
       .innerJoin(user, eq(user.id, projectMembers.userId))
       .leftJoin(userGroups, eq(userGroups.id, projectMembers.groupId))
@@ -259,7 +259,7 @@ export class ProjectService {
     const match = userId ? eq(user.id, userId) : username ? eq(user.username, username.toLowerCase()) : eq(user.email, email!.toLowerCase())
     const [target] = await this.db.select().from(user).where(match)
     if (!target || target.banned) throw new NotFoundError('Account not found')
-    const member = { userId: target.id, name: target.name, username: target.username, email: target.email, role, viaGroup: null }
+    const member = { userId: target.id, name: target.name, username: target.username, email: null, role, viaGroup: null }
     // Someone who has the project through a group is added on their own: group changes no longer touch them.
     const converted = await this.db
       .update(projectMembers)

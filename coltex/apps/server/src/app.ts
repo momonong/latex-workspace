@@ -17,6 +17,7 @@ import { config } from './config.ts'
 import type { Deps } from './deps.ts'
 import { HttpError } from './errors.ts'
 import { securityHeaders } from './security-headers.ts'
+import { workspaceRoutes } from './workspace/routes.ts'
 import { accountRoutes } from './routes/accounts.ts'
 import { adminRoutes } from './routes/admin.ts'
 import { signInRoutes } from './routes/sign-ins.ts'
@@ -90,6 +91,7 @@ export async function buildApp(
         return app.swagger()
       })
       await api.register(accountRoutes, deps)
+      await api.register(workspaceRoutes, deps)
       await api.register(meRoutes, deps)
       await api.register(notificationRoutes, deps)
       await api.register(projectListRoutes, deps)

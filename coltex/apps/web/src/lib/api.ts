@@ -155,7 +155,7 @@ export const api = {
     request<unknown>(`/api/invites/${encodeURIComponent(token)}/accept`, json('POST', body)),
   instance: () => request<InstanceInfo>('/api/instance'),
   listInvites: () => request<Invite[]>('/api/admin/invites'),
-  createInvite: (body: { email?: string; role: InviteRole; expiresInDays: number; aiGroupId?: string | null }) =>
+  createInvite: (body: { allowance?: import('@coltex/shared').WorkspaceAllowance; email?: string; role: InviteRole; expiresInDays: number; aiGroupId?: string | null }) =>
     request<{ invite: Invite; token: string }>('/api/admin/invites', json('POST', body)),
   revokeInvite: (id: string) => request<void>(`/api/admin/invites/${id}`, { method: 'DELETE' }),
   // Everyone for the system administrator; an admin's own team for them.

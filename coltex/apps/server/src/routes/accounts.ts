@@ -1,7 +1,7 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 import { AcceptInviteBody, CreateInviteBody, Invite, InviteInfo, ManagedUser, SetPasswordBody, SetRoleBody, SetTeamBody, SetupBody, SuspendBody, UserMatch } from '@coltex/shared'
-import { requireManager, requireUser, sendWebResponse } from '../auth/fastify.ts'
+import { requireAdmin, requireManager, requireUser, sendWebResponse } from '../auth/fastify.ts'
 import { config } from '../config.ts'
 import type { Deps } from '../deps.ts'
 
@@ -20,7 +20,7 @@ export const accountRoutes: FastifyPluginAsyncZod<Deps> = async (app, { accounts
   })
 
   // Links people pass on are built from the public address, not the one the creator happens to use.
-  // Sharing is with people who have an account here; owners find them by username, name or email.
+  // Sharing is with people who have an account here; owners find them by exact username.
   app.get(
     '/users/search',
     { schema: { querystring: z.object({ q: z.string().trim().min(1).max(100) }), response: { 200: z.array(UserMatch) } } },
@@ -62,30 +62,30 @@ export const accountRoutes: FastifyPluginAsyncZod<Deps> = async (app, { accounts
 
   const UserParams = z.object({ id: z.string().min(1) })
 
-  app.get('/admin/users', { schema: { response: { 200: z.array(ManagedUser) } } }, req => accounts.listUsers(requireManager(req)))
+  app.get('/admin/users', { schema: { response: { 200: z.array(ManagedUser) } } }, req => accounts.listUsers(requireAdmin(req)))
 
   app.post('/admin/users/:id/password', { schema: { params: UserParams, body: SetPasswordBody } }, async (req, reply) => {
-    await accounts.setPassword(requireManager(req), req.params.id, req.body.password)
+    await accounts.setPassword(requireAdmin(req), req.params.id, req.body.password)
     return reply.code(204).send()
   })
 
   app.put('/admin/users/:id/suspended', { schema: { params: UserParams, body: SuspendBody } }, async (req, reply) => {
-    await accounts.suspend(requireManager(req), req.params.id, req.body.suspended)
+    await accounts.suspend(requireAdmin(req), req.params.id, req.body.suspended)
     return reply.code(204).send()
   })
 
   app.delete('/admin/users/:id', { schema: { params: UserParams } }, async (req, reply) => {
-    await accounts.deleteUser(requireManager(req), req.params.id)
+    await accounts.deleteUser(requireAdmin(req), req.params.id)
     return reply.code(204).send()
   })
 
   app.put('/admin/users/:id/role', { schema: { params: UserParams, body: SetRoleBody } }, async (req, reply) => {
-    await accounts.setRole(requireManager(req), req.params.id, req.body.role)
+    await accounts.setRole(requireAdmin(req), req.params.id, req.body.role)
     return reply.code(204).send()
   })
 
   app.put('/admin/users/:id/team', { schema: { params: UserParams, body: SetTeamBody } }, async (req, reply) => {
-    await accounts.setTeam(requireManager(req), req.params.id, req.body.managerId)
+    await accounts.setTeam(requireAdmin(req), req.params.id, req.body.managerId)
     return reply.code(204).send()
   })
 }

@@ -36,8 +36,10 @@ describe('mentions and notifications', () => {
       return { start: relPos(text, 0, 0), end: relPos(text, 3, -1) }
     })
     const res = await api('POST', `/projects/${projectId}/review/threads`, cookie, { docId, ...anchor!, content })
-    assert.equal(res.statusCode, 201)
-    return res.json().id as string
+    // Draft comment writes are intentionally disabled. Exercise the notification
+    // service independently with a synthetic legacy thread fixture.
+    assert.equal(res.statusCode, 403)
+    return t.review.createThread(projectId, { userId: ids['bob@lab.test']!, role: 'viewer' }, { docId, ...anchor!, content })
   }
 
   before(async () => {
@@ -56,8 +58,7 @@ describe('mentions and notifications', () => {
       const member = (await api('POST', `/projects/${projectId}/members`, owner, { email, role })).json()
       ids[email] = member.userId
     }
-    const members = (await api('GET', `/projects/${projectId}/members`, owner)).json() as { userId: string; email: string }[]
-    for (const m of members) ids[m.email] = m.userId
+    ids['owner@lab.test'] = (await api('GET', '/auth/get-session', owner)).json().user.id
     await t.app.inject({
       method: 'PUT',
       url: `/api/projects/${projectId}/files/main.tex`,
@@ -119,21 +120,21 @@ describe('mentions and notifications', () => {
     assert.equal(page.notifications[0]!.path, 'main.tex')
 
     // Alice replies: Bob (who started it) hears about it; replying marks Alice's own notification read.
-    await api('POST', `/projects/${projectId}/review/threads/${threadId}/messages`, alice, { content: 'Yes.' })
+    await t.review.reply(projectId, threadId, { userId: ids['alice@lab.test']!, role: 'editor' }, 'Yes.')
     assert.equal((await inbox(alice)).unread, 0)
     page = await inbox(bob)
     assert.equal(page.notifications[0]!.kind, 'reply')
     assert.equal(page.notifications[0]!.actor.name, 'Alice')
 
     // The owner replies mentioning Bob: one mention for Bob, a reply for Alice.
-    await api('POST', `/projects/${projectId}/review/threads/${threadId}/messages`, owner, { content: `<@${ids['bob@lab.test']}> agreed` })
+    await t.review.reply(projectId, threadId, { userId: ids['owner@lab.test']!, role: 'owner' }, `<@${ids['bob@lab.test']}> agreed`)
     page = await inbox(bob)
     assert.equal(page.unread, 2)
     assert.equal(page.notifications[0]!.kind, 'mention')
     assert.equal((await inbox(alice)).notifications[0]!.kind, 'reply')
 
     // Deleting the thread deletes its notifications.
-    await api('DELETE', `/projects/${projectId}/review/threads/${threadId}`, owner)
+    await t.review.deleteThread(projectId, threadId, { userId: ids['owner@lab.test']!, role: 'owner' })
     assert.equal((await inbox(bob)).notifications.filter(n => n.threadId).length, 0)
   })
 

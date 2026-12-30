@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link2, MailPlus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import type { Invite, InviteRole } from '@coltex/shared'
+import { AllowanceFields } from './allowances'
+import type { Invite, InviteRole, WorkspaceAllowance } from '@coltex/shared'
 import { confirmDialog } from '@/components/confirm'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -13,7 +14,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { api } from '@/lib/api'
+import { api, request } from '@/lib/api'
 import { LinkList } from '@/components/link-list'
 import { timeAgo } from '@/lib/format'
 import type { SessionUser } from '@/lib/auth'
@@ -26,8 +27,15 @@ function status(i: Invite): { label: string; variant: 'default' | 'secondary' | 
   return { label: t('Pending'), variant: 'default' }
 }
 
+const initial = { inviteLimit: 0, aiEnabled: false, budgetCents: 0 }
+type Slots = { reserved: number; accepted: number; inviteLimit: number }
+
 export function AdminInvitesPage({ user }: { user: SessionUser }) {
   const isAdmin = user.role === 'admin'
+  const zh = getLocale() === 'zh-TW'
+  const [grant, setGrant] = useState<WorkspaceAllowance>(initial)
+  const [slots, setSlots] = useState<Slots>()
+  const remaining = slots ? Math.max(0, slots.inviteLimit - slots.reserved - slots.accepted) : 0
   const [invites, setInvites] = useState<Invite[]>()
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<InviteRole>('user')
@@ -38,8 +46,9 @@ export function AdminInvitesPage({ user }: { user: SessionUser }) {
 
   const load = useCallback(
     () =>
-      api.listInvites().then(
-        list => {
+      Promise.all([api.listInvites(), isAdmin ? undefined : request<Slots>('/api/admin/invitation-slots')]).then(
+        ([list, counts]) => {
+          setSlots(counts)
           setInvites(list)
           return list
         },
@@ -48,7 +57,7 @@ export function AdminInvitesPage({ user }: { user: SessionUser }) {
           return undefined
         },
       ),
-    [],
+    [isAdmin],
   )
   useEffect(() => void load(), [load])
 
@@ -61,12 +70,16 @@ export function AdminInvitesPage({ user }: { user: SessionUser }) {
         role: isAdmin ? role : 'user',
         expiresInDays: Number(days),
         aiGroupId: null,
+        allowance: isAdmin ? { ...grant, inviteLimit: role === 'manager' ? grant.inviteLimit : 0 } : undefined,
       })
       setEmail('')
+      setGrant(initial)
+      setRole('user')
       const list = await load()
       setLinksFor(list?.find(i => i.token === token)?.id)
     } catch (err) {
       toast.error((err as Error).message)
+      await load()
     } finally {
       setBusy(false)
     }
@@ -91,7 +104,7 @@ export function AdminInvitesPage({ user }: { user: SessionUser }) {
 
   return (
     <>
-      <div className="grid gap-6 grid-cols-1 lg:grid-cols-[22rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
         <div className="grid h-fit gap-6">
           <Card className="h-fit">
             <CardHeader>
@@ -101,6 +114,25 @@ export function AdminInvitesPage({ user }: { user: SessionUser }) {
             </CardHeader>
             <CardContent>
               <form onSubmit={create} className="grid gap-4">
+                {isAdmin ? (
+                  <Button type="button" variant="outline" className="h-auto min-h-11 flex-wrap bg-muted text-foreground"
+                    disabled={busy} onClick={() => {
+                      setRole('manager')
+                      setGrant({ inviteLimit: 5, aiEnabled: true, budgetCents: 10000 })
+                    }}>
+                    {zh ? '套用學弟試用設定' : 'Apply student trial'} · 5 {zh ? '名' : 'seats'} · US$100
+                  </Button>
+                ) : (
+                  <div className="grid gap-1 rounded-lg bg-muted p-3 text-sm">
+                    <strong className="tabular-nums">{zh ? '一般成員邀請' : 'Member invitations'} · {slots ?
+                      (zh ? `剩餘 ${remaining} / ${slots.inviteLimit} 名` : `${remaining} / ${slots.inviteLimit} left`) : '—'}</strong>
+                    {slots && <span className="text-muted-foreground">{zh ?
+                      `已註冊 ${slots.accepted} 人，待用 ${slots.reserved} 份。每條連結限一人，過期或撤銷未使用的連結會歸還名額。` :
+                      `${slots.accepted} registered, ${slots.reserved} pending. Each link admits one person. Unused slots return on expiry or revocation.`}</span>}
+                    <span>{zh ? '成員可自建專案。要一起編輯，請另外在專案內共用。' :
+                      'Members can create their own projects. Share a project separately to edit together.'}</span>
+                  </div>
+                )}
                 <Field>
                   <FieldLabel htmlFor="invite-email">{t('Email (optional)')}</FieldLabel>
                   <Input id="invite-email" type="email" value={email} onChange={e => setEmail(e.target.value)} />
@@ -113,13 +145,13 @@ export function AdminInvitesPage({ user }: { user: SessionUser }) {
                   {isAdmin && (
                     <Field>
                       <FieldLabel>{t('Role')}</FieldLabel>
-                      <Select value={role} onValueChange={v => setRole(v as InviteRole)}>
+                      <Select value={role} onValueChange={v => { setRole(v as InviteRole); setGrant(initial) }}>
                         <SelectTrigger className="w-full">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="user">{t('Member')}</SelectItem>
-                          <SelectItem value="manager">{t('Admin')}</SelectItem>
+                          <SelectItem value="manager">{zh ? '團隊管理員' : 'Team manager'}</SelectItem>
                         </SelectContent>
                       </Select>
                     </Field>
@@ -138,7 +170,16 @@ export function AdminInvitesPage({ user }: { user: SessionUser }) {
                     </Select>
                   </Field>
                 </div>
-                <Button type="submit" disabled={busy}>
+                {isAdmin && <>
+                  {role === 'manager' && <p className="text-sm">{zh ?
+                    '團隊管理員只能發一般成員邀請，不會取得成員的專案。' :
+                    'Team managers can invite members only. Projects stay private.'}</p>}
+                  <AllowanceFields manager={role === 'manager'} value={grant} onChange={setGrant} />
+                  {grant.aiEnabled && <p className="text-sm text-muted-foreground">{zh ?
+                    '僅預設權限與上限。GPT 贈額尚未核對，送出已鎖定。' :
+                    'Permissions and limits only. Sending is locked until the GPT grant is verified.'}</p>}
+                </>}
+                <Button type="submit" className="max-sm:h-11" disabled={busy || (!isAdmin && !remaining)}>
                   {busy ? <Spinner /> : <Link2 />} {t('Create link')}
                 </Button>
               </form>
@@ -172,6 +213,10 @@ export function AdminInvitesPage({ user }: { user: SessionUser }) {
                   <TableRow key={i.id}>
                     <TableCell className="w-full max-w-0 pl-4">
                       <div className="truncate font-medium">{i.email ?? t('Anyone with the link')}</div>
+                      {i.allowance && !i.usedAt && <div className="text-xs tabular-nums text-muted-foreground">
+                        {i.role === 'manager' && (zh ? `可邀 ${i.allowance.inviteLimit} 人 · ` : `${i.allowance.inviteLimit} seats · `)}
+                        {i.allowance.aiEnabled ? `AI ≤ US$${(i.allowance.budgetCents / 100).toFixed(2)}` : (zh ? 'AI 關閉' : 'AI off')}
+                      </div>}
                       <div className="truncate text-xs text-muted-foreground">
                         <span className="@md:hidden">{t(ROLE_NAME[i.role] ?? 'Member')} · </span>
                         {i.usedAt ? t('Used by {email}', { email: i.usedByUsername ? '@' + i.usedByUsername : t('a deleted user') }) : t('Expires {when}', { when: timeAgo(i.expiresAt) })}

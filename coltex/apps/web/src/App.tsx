@@ -5,6 +5,7 @@ import { ConvertDialogHost } from '@/components/ConvertDialog'
 import { CopyProjectDialogHost, RenameProjectDialogHost } from '@/components/shell/project-dialogs'
 import { PublishTemplateDialogHost } from '@/components/publish-template-dialog'
 import { WordExportDialogHost } from '@/components/word-export-dialog'
+import { WorkspaceGuide } from '@/components/WorkspaceGuide'
 import { AppShell } from '@/components/shell/app-shell'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -66,7 +67,7 @@ function settingsPage(route: string, user: SessionUser): ReactNode {
   if (route === '/settings/groups') return <GroupsSettingsPage user={user} />
   if (user.role === 'admin' || user.role === 'manager') {
     if (route === '/admin/invites') return <AdminInvitesPage user={user} />
-    if (route === '/admin/users') return <AdminUsersPage user={user} />
+    if (user.role === 'admin' && route === '/admin/users') return <AdminUsersPage user={user} />
   }
   if (user.role === 'admin') {
     if (route === '/admin') return <AdminOverviewPage />
@@ -105,6 +106,7 @@ function Routes() {
 
 function AccountRoutes({route}:{route:string}) {
   const session = authClient.useSession()
+  const [guideOpen, setGuideOpen] = useState(false)
   const [needsSetup, setNeedsSetup] = useState<boolean>()
   const sessionLoaded = useRef(false)
   useNotificationStream(session.data?.user.id)
@@ -133,7 +135,9 @@ function AccountRoutes({route}:{route:string}) {
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized)
   }, [session])
 
-  const signedIn = () => {
+  // Only successful account creation starts the tour. Existing sessions and guest links bypass it.
+  const signedIn = (registered = false) => {
+    setGuideOpen(registered)
     if (!/^\/(?:project|proof)\//.test(route)) navigate('/')
     void session.refetch()
   }
@@ -148,7 +152,7 @@ function AccountRoutes({route}:{route:string}) {
       <SetupPage
         onDone={() => {
           setNeedsSetup(false)
-          signedIn()
+          signedIn(true)
         }}
       />
     )
@@ -156,14 +160,17 @@ function AccountRoutes({route}:{route:string}) {
 
   const invite = route.match(/^\/invite\/([\w-]+)/)
   const user = session.data?.user
-  if (invite && !user) return <AcceptInvitePage token={invite[1]!} onDone={signedIn} />
-  if (!user) return <LoginPage onSignedIn={signedIn} />
+  if (invite && !user) return <AcceptInvitePage token={invite[1]!} onDone={() => signedIn(true)} />
+  if (!user) return <LoginPage onSignedIn={() => signedIn()} />
 
+  const withGuide = (children: ReactNode) => (
+    <WorkspaceGuide open={guideOpen} onOpenChange={setGuideOpen}>{children}</WorkspaceGuide>
+  )
   const project = route.match(/^\/(proof|project)\/([\w-]+)/)
   if (project) {
     const id = project[2]!
     const key = user.id + ':' + id
-    return (
+    return withGuide(
       <Suspense fallback={<Loading />}>
         {project[1] === 'proof' ? <ProofPage key={key} id={id} user={user} /> :
           <ProjectEntry key={key} id={id} user={user} pdf={route.endsWith('/pdf')} />}
@@ -172,7 +179,7 @@ function AccountRoutes({route}:{route:string}) {
   }
   // Console pages are matched without their query (`#/admin/sign-ins?user=…`); a page that takes one reads it itself.
   const page = route.split('?')[0]!
-  return (
+  return withGuide(
     <AppShell user={user} route={page}>
       <Suspense fallback={<Loading />}>{consolePage(page, user)}</Suspense>
     </AppShell>

@@ -25,7 +25,7 @@ const messages: Record<string, string> = {
   'Invitation unavailable': '邀請無法使用',
   'Go to sign in': '前往登入',
   'Join ColTex': '加入 ColTex',
-  'You were invited as an admin. Expires {date}.': '你受邀成為管理員。邀請將於 {date} 到期。',
+  'You were invited as an admin. Expires {date}.': '你受邀成為團隊管理員，可邀請一般成員。邀請將於 {date} 到期。',
   'You were invited. Expires {date}.': '你已受到邀請。邀請將於 {date} 到期。',
   'Create account': '建立帳號',
 

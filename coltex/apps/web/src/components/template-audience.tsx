@@ -92,7 +92,7 @@ export function AudienceEditor({ value, onChange }: { value: AudienceDraft; onCh
               onChange={setText}
               required={false}
               exclude={exclude}
-              placeholder={getLocale() === 'zh-TW' ? '使用者名稱、顯示名稱或電子郵件' : 'Username, display name or email'}
+              placeholder={getLocale() === 'zh-TW' ? '完整使用者名稱' : 'Exact username'}
               onPick={p => {
                 if (p.kind !== 'user') return
                 setText('')

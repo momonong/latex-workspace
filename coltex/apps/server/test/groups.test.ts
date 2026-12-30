@@ -63,6 +63,7 @@ describe('groups', () => {
     await api('POST', `/groups/${groupId}/accept`, 'cy')
     const joined = (await groupsOf('cy'))[0]!
     assert.equal(joined.status, 'joined')
+    assert.ok(joined.members.every(member => member.email === null))
     assert.deepEqual(joined.members.map(m => [m.name, m.role, m.status]), [['bob', 'owner', 'joined'], ['Ada', 'member', 'joined'], ['cy', 'member', 'joined']])
     const after = (await api('GET', '/me/notifications', 'cy')).json().notifications as { kind: string }[]
     assert.ok(!after.some(n => n.kind === 'group_invite'), 'the invitation’s notification goes once answered')

@@ -1,15 +1,19 @@
-# Administer LaTeX Workspace
+# Accounts and invitations
 
-## Create an account invitation
+## Invite a team manager
 
-For a guest, the project owner can use **Invite guest** in the review edition. For longer-term access, open [Invitations](#/admin/invites), choose a role and expiry, and send the account link privately. Specifying an email fixes that field at registration. The site sends no email and does not verify mailbox ownership.
+As site owner, open [Invitations](#/admin/invites) and choose **Apply student trial**. Review the team manager role, five invitations, AI writing permission and US$100 cumulative cap. Choose an expiry and create a single-use link. Send it privately. Revoke a misdirected link before it is claimed. An optional email fixes the registration field. The service neither sends email nor verifies mailbox ownership.
 
-After registration the project owner still needs to grant project access. See [Collaboration and review](#/help/collaboration).
+Use **Access and limits** in [Manage users](#/admin/users) to change a manager's seats or an account's AI permission and cap. GPT requests are locked. Setting a cap does not activate the API or guarantee credit. AI writing in the editor lets you prepare, paste and copy prompts.
 
-## Manage accounts
+## Invite members
 
-Use [Manage users](#/admin/users) to check membership. Manage site accounts and project access separately. Review sign-in activity and coordinate server backup and recovery with the operator.
+Team managers can create one [invitation](#/admin/invites) per new member. Registrations and unexpired pending invitations occupy seats. Expiry and revocation release unused seats. Lowering the cap preserves existing accounts. If over the cap, revoke pending invitations or increase the cap to allow redemption. Managers cannot administer accounts or grant AI access.
 
----
+## Start writing
 
-LaTeX Workspace · 2026-12-21
+New members can create private projects. Membership grants no project access, AI or invitation allowance. To co-edit, the project owner can search for an exact username under Share and grant editor access. Guest review invitations are separate. See [Collaboration and review](#/help/collaboration).
+
+The guide opens after registration. Skip or finish it, then reopen it from the project list or editor.
+
+LaTeX Workspace · 2026-12-31
