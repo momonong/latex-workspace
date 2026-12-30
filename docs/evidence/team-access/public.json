@@ -1,0 +1,31 @@
+{
+  "assets": [
+    "workspace-source.tar.gz",
+    "assets/EditorPage-DY_CF1H5.js",
+    "assets/invites-Bxdzy-3G.js",
+    "assets/users-AbJDJ40V.js",
+    "assets/index-CdELKNYj.js"
+  ],
+  "anon": {
+    "health": 200,
+    "admin/users": 401,
+    "admin/invites": 401,
+    "admin/users/unassigned/allowance": 401,
+    "admin/invitation-slots": 401,
+    "projects": 401,
+    "projects/abcdefghijklmno1/writing": 401
+  },
+  "views": [
+    {
+      "width": 390,
+      "lang": "zh-TW",
+      "errors": 0
+    },
+    {
+      "width": 1440,
+      "lang": "en",
+      "errors": 0
+    }
+  ],
+  "ws": true
+}
