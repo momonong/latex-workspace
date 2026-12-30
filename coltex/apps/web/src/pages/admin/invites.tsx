@@ -120,7 +120,7 @@ export function AdminInvitesPage({ user }: { user: SessionUser }) {
                       setRole('manager')
                       setGrant({ inviteLimit: 5, aiEnabled: true, budgetCents: 10000 })
                     }}>
-                    {zh ? '套用學弟試用設定' : 'Apply student trial'} · 5 {zh ? '名' : 'seats'} · US$100
+                    {zh ? '預設試用設定' : 'Default trial settings'}
                   </Button>
                 ) : (
                   <div className="grid gap-1 rounded-lg bg-muted p-3 text-sm">

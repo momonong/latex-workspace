@@ -2,7 +2,7 @@
 
 ## Invite a team manager
 
-As site owner, open [Invitations](#/admin/invites) and choose **Apply student trial**. Review the team manager role, five invitations, AI writing permission and US$100 cumulative cap. Choose an expiry and create a single-use link. Send it privately. Revoke a misdirected link before it is claimed. An optional email fixes the registration field. The service neither sends email nor verifies mailbox ownership.
+As site owner, open [Invitations](#/admin/invites) and choose **Default trial settings**. Review the team manager role, five invitations, AI writing permission and US$100 cumulative cap. Choose an expiry and create a single-use link. Send it privately. Revoke a misdirected link before it is claimed. An optional email fixes the registration field. The service neither sends email nor verifies mailbox ownership.
 
 Use **Access and limits** in [Manage users](#/admin/users) to change a manager's seats or an account's AI permission and cap. GPT requests are locked. Setting a cap does not activate the API or guarantee credit. AI writing in the editor lets you prepare, paste and copy prompts.
 
