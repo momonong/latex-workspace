@@ -1,4 +1,4 @@
-// LaTeX Workspace · 2026-12-31 · Author-only, explicit, single-turn GPT writing.
+// LaTeX Workspace · 2026-12-31 · Explicit, single-turn GPT writing for authorized owners and editors.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { diffWordsWithSpace } from 'diff'
 import { ArrowLeft, Copy, PenLine, Send } from 'lucide-react'
@@ -14,15 +14,7 @@ import { Spinner } from './ui/spinner.tsx'
 import { Switch } from './ui/switch.tsx'
 import { Textarea } from './ui/textarea.tsx'
 import { canReplace, capture, excerptLimit, instructionLimit, matches, wholeDocument } from './writing-selection.ts'
-
-type Access = {
-  owner: boolean
-  projectEnabled: boolean
-  allowed: boolean
-  budgetCents: number
-  remainingCents: number
-  available: boolean
-}
+import { grantActive, maySend, outcomeUnknown, type WritingAccess as Access } from './writing-access.ts'
 
 type Props = {
   projectId: string
@@ -46,7 +38,7 @@ const templates = [
 ] as const
 
 function json(method: 'POST' | 'PUT', body: unknown): RequestInit {
-  return { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }
+  return { method, redirect: 'error', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }
 }
 
 function Changes({ before, after }: { before: string; after: string }) {
@@ -77,6 +69,7 @@ function Composer({ projectId, editor, docId, synced, latex, open, onOpenChange,
   const [busy, setBusy] = useState(false)
   const pending = useRef(false)
   const [error, setError] = useState('')
+  const [uncertain, setUncertain] = useState(false)
   const [consent, setConsent] = useState(false)
   const [instruction, setInstruction] = useState('')
   const [result, setResult] = useState('')
@@ -94,15 +87,18 @@ function Composer({ projectId, editor, docId, synced, latex, open, onOpenChange,
   const whole = wholeDocument(view, instruction, text)
   const oversize = instruction.length > instructionLimit || text.length > excerptLimit
   const money = (cents: number) => (cents / 100).toLocaleString(intlLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const active = !!access && grantActive(access, Date.now())
   const blocked = !access ? '' :
-    !access.available ? (zh ? '贈額服務尚未就緒，已暫停送出。' : 'Sending is paused until grant access is ready.') :
+    !active ? (zh ? '贈額暫不可用，已暫停送出。仍可整理及複製指令。' :
+      'Sending is paused until grant credit is available. You can still prepare and copy a prompt.') :
     !access.projectEnabled ? (access.owner ?
-      (zh ? '開啟後，獲授權的擁有者與編輯者可送出片段。' : 'Enable for authorized owners and editors.') :
+      (zh ? '開啟後，有 AI 權限的擁有者與編輯者各自使用個人額度。' : 'Enable for authorized owners and editors. Each uses their own allowance.') :
       (zh ? '請專案擁有者開啟雲端寫作。' : 'Ask the owner to enable cloud writing.')) :
-    !access.allowed ? (zh ? '請管理員開通你的 AI 權限。' : 'Ask the administrator for AI access.') :
-    !(access.remainingCents > 0) ? (zh ? '可用額度已用完。' : 'No allowance remaining.') : ''
-  const ready = access && !blocked && !saving && !busy && consent && instruction.trim() &&
+    !access.allowed ? (zh ? '請站主開通你的 AI 權限。' : 'Ask the site owner for AI access.') :
+    !maySend(access, Date.now()) ? (zh ? '目前可用額度不足，已暫停送出。' : 'Insufficient allowance to send a request.') : ''
+  const canConsent = open && !!access && !blocked && !saving && !busy && !uncertain &&
     !whole && !oversize && !stale && !result
+  const ready = canConsent && consent && !!instruction.trim()
   const applyAllowed = () => !!(source && selected && synced && latex && canReplace(source, editor?.getView() ?? null, docId, result))
   const replaceable = !!result && applyAllowed()
 
@@ -110,7 +106,9 @@ function Composer({ projectId, editor, docId, synced, latex, open, onOpenChange,
     if (!open || saving || busy) return
     let live = true
     setLoadFailed(false)
-    request<Access>(url).then(value => {
+    setConsent(false)
+    setAccess(undefined)
+    request<Access>(url, { cache: 'no-store' }).then(value => {
       if (live) setAccess(value)
     }, () => {
       if (live) {
@@ -121,8 +119,26 @@ function Composer({ projectId, editor, docId, synced, latex, open, onOpenChange,
     return () => { live = false }
   }, [url, open, reload, saving, busy])
 
+  useEffect(() => {
+    if (!open || !access?.available || !access.expiresAt) return
+    const expires = Date.parse(access.expiresAt)
+    if (!Number.isFinite(expires)) return
+    // Recheck on wake and avoid the browser's 32-bit timeout overflow.
+    let timer: number
+    const check = () => {
+      const left = expires - Date.now()
+      if (left > 0) timer = window.setTimeout(check, Math.min(left, 2_000_000_000))
+      else {
+        setConsent(false)
+        setAccess(current => current === access ? { ...access, available: false } : current)
+      }
+    }
+    check()
+    return () => window.clearTimeout(timer)
+  }, [access, open])
+
   async function toggle(enabled: boolean) {
-    if (!access?.owner || saving || busy) return
+    if (!open || !access?.owner || saving || busy || (enabled && !grantActive(access, Date.now()))) return
     setConsent(false)
     setSaving(true)
     try {
@@ -136,7 +152,7 @@ function Composer({ projectId, editor, docId, synced, latex, open, onOpenChange,
   }
 
   async function submit() {
-    if (!ready || pending.current) return
+    if (!ready || pending.current || !access || !maySend(access, Date.now())) return
     pending.current = true
     retain(true)
     setBusy(true)
@@ -144,17 +160,24 @@ function Composer({ projectId, editor, docId, synced, latex, open, onOpenChange,
     setError('')
     setAccess(undefined)
     try {
-      const response = await request<{ text: string }>(url, json('POST', {
-        instruction, text, requestId: crypto.randomUUID(),
-      }))
+      const response = await request<{ text: string }>(url, {
+        ...json('POST', { instruction, text, requestId: crypto.randomUUID(), consent: true }),
+        signal: AbortSignal.timeout(120_000),
+      })
       if (!response.text?.trim()) throw new Error('No suggestion')
       setResult(response.text)
       setDiff(!!text.trim() && response.text !== text)
     } catch (e) {
-      setError(e instanceof ApiError && e.status < 500 ?
-        (zh ? '請求未完成。' : 'Request declined. ') + e.message :
-        (zh ? '無法確認結果，未自動重送。再次送出前請先核對額度。' :
-          'Result unknown. No automatic retry. Check your allowance before sending again.'))
+      const status = e instanceof ApiError ? e.status : undefined
+      if (outcomeUnknown(status)) {
+        setUncertain(true)
+        setError(zh ? '結果尚未確認。這次請求可能已使用額度，請由站主核對，勿重送。' :
+          'Result unknown. This request may have used credit. Ask the site owner to check before sending again.')
+      } else {
+        setError(status === 429 ? (zh ? '目前無法預留額度，請核對可用金額。' : 'Could not reserve credit. Check the available amount.') :
+          status === 403 ? (zh ? '未取得送出權限，請核對帳號與專案設定。' : 'Access denied. Check your account and project settings.') :
+            (zh ? '請求未通過，請核對寫作指令與片段。' : 'Request declined. Check your instructions and excerpt.'))
+      }
     } finally {
       setBusy(false)
       pending.current = false
@@ -184,8 +207,10 @@ function Composer({ projectId, editor, docId, synced, latex, open, onOpenChange,
     setConsent(false)
   }
 
-  function useCurrent() {
-    const next = capture(view, docId)
+  function resetInput(discard = false) {
+    const next = discard ? undefined : capture(view, docId)
+    if (discard) setInstruction('')
+    setUncertain(false)
     setSource(next)
     setText(next?.text ?? '')
     setConsent(false)
@@ -199,45 +224,68 @@ function Composer({ projectId, editor, docId, synced, latex, open, onOpenChange,
     <Dialog open={open} onOpenChange={next => {
       if (!next) {
         setConsent(false)
+        setAccess(undefined)
         if (!busy && !error) retain(false)
       }
       onOpenChange(next)
     }}>
       <DialogContent className="max-h-[92dvh] grid-cols-1 overflow-y-auto sm:max-w-xl sm:p-6"
         onOpenAutoFocus={event => {
-          if (prompt.current && !busy) {
-            event.preventDefault()
-            prompt.current.focus({ preventScroll: true })
-          }
+          if (!prompt.current || busy || uncertain) return
+          event.preventDefault()
+          if (window.matchMedia('(pointer: coarse)').matches) {
+            if (event.target instanceof HTMLElement) event.target.querySelector<HTMLElement>('[data-slot=dialog-title]')?.focus()
+          } else prompt.current.focus({ preventScroll: true })
         }}>
         <div className="grid gap-2 pr-7">
-          <DialogTitle className="flex items-center gap-2 text-lg">
+          <DialogTitle tabIndex={-1} className="flex items-center gap-2 text-lg outline-none">
             <PenLine className="size-5" />{zh ? 'GPT 寫作助手' : 'GPT writing assistant'}
           </DialogTitle>
           <DialogDescription className="text-sm tabular-nums" aria-live="polite">
             {busy ? (zh ? '正在產生建議，可先關閉視窗，稍後回來查看。' : 'Generating. You can close this dialog and return later.') :
               loadFailed ? (zh ? '無法讀取權限與額度。' : 'Access and allowance unavailable.') :
               !access ? (zh ? '正在核對使用權限…' : 'Checking access…') :
-              access.allowed && !access.available ? (zh ? '個人累計上限 ' : 'Personal cap ') + 'US$' + money(access.budgetCents) :
-              access.allowed ? (zh ? '剩餘額度 ' : 'Remaining ') +
-                'US$' + money(access.remainingCents) + ' / ' + money(access.budgetCents) +
-                (zh ? '（個人累計上限，不會自動重置）' : ' · Personal lifetime cap, no automatic reset') :
-                (zh ? '此帳號尚未開通 AI 權限。' : 'AI is disabled for this account.')}
+              !access.allowed ? (zh ? '此帳號尚未開通 AI 權限。' : 'AI is disabled for this account.') :
+              (zh ? '個人累計上限 ' : 'Personal cap ') + 'US$' + money(access.budgetCents) +
+                (zh ? '（不自動重置）' : ' · No automatic reset')}
           </DialogDescription>
-          {loadFailed && <Button className="justify-self-start" variant="outline" onClick={() => setReload(n => n + 1)}>
-            {zh ? '重新讀取設定' : 'Reload settings'}
-          </Button>}
         </div>
+        {access?.allowed && (
+          <div className="grid min-w-0 gap-1.5 text-sm tabular-nums">
+            <dl className="grid gap-1 min-[24rem]:grid-cols-3">
+              {[[zh ? '目前可用' : 'Available', active ? access.remainingCents : 0],
+                [zh ? '個人已用' : 'Used', access.usedCents],
+                [zh ? '個人預留' : 'On hold', access.heldCents]].map(([label, cents]) => (
+                <div key={label} className="flex justify-between min-[24rem]:block">
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="font-medium">{typeof cents === 'number' ? 'US$' + money(cents) : '—'}</dd>
+                </div>
+              ))}
+            </dl>
+            {active && access.expiresAt && <p className="text-muted-foreground [overflow-wrap:anywhere]">
+              {access.model} · {zh ? '試用至 ' : 'Trial ends '}
+              <time dateTime={access.expiresAt}>{new Date(access.expiresAt).toLocaleString(intlLocale(), {
+                year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short',
+              })}</time>
+            </p>}
+            {access.heldCents > 0 && <p className="text-muted-foreground">{zh ?
+              '可用金額已扣除預留額度，待請求結果確認後結算。' :
+              'Available credit excludes holds for requests awaiting confirmation.'}</p>}
+          </div>
+        )}
+        {(loadFailed || uncertain) && <Button className="justify-self-start max-sm:h-11" variant="outline" onClick={() => setReload(n => n + 1)}>
+          {zh ? '重新讀取權限與額度' : 'Refresh access and allowance'}
+        </Button>}
         {access && (access.owner || blocked) && (
           <div className="flex items-center justify-between gap-4 rounded-lg bg-muted/60 px-3 py-2.5">
             <div className="grid gap-1">
               {access.owner && <span className="font-medium">{projectLabel}</span>}
               {access.owner && access.projectEnabled && !blocked && <p className="text-sm text-muted-foreground">
-                {zh ? '僅限獲授權的擁有者與編輯者使用。' : 'Only authorized owners and editors can use this feature.'}
+                {zh ? '擁有者與編輯者各自使用個人額度。' : 'Owners and editors use their own allowances.'}
               </p>}
               {blocked && <p className="text-sm text-muted-foreground">{blocked}</p>}
             </div>
-            {access.owner && <Switch checked={access.projectEnabled} disabled={!access.available || saving || busy} onCheckedChange={toggle}
+            {access.owner && <Switch checked={access.projectEnabled} disabled={(!access.projectEnabled && !active) || saving || busy} onCheckedChange={toggle}
               aria-label={projectLabel} />}
           </div>
         )}
@@ -246,7 +294,7 @@ function Composer({ projectId, editor, docId, synced, latex, open, onOpenChange,
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 role="status" className="font-medium">{zh ? '寫作建議' : 'Suggestion'}</h3>
               {!!text.trim() && result !== text && (
-                <label className="flex min-h-8 items-center gap-2">
+                <label className="flex min-h-8 items-center gap-2 max-sm:min-h-11">
                   <Checkbox checked={diff} onCheckedChange={v => setDiff(v === true)} />
                   {zh ? '顯示原文差異' : 'Show changes'}
                 </label>
@@ -273,9 +321,9 @@ function Composer({ projectId, editor, docId, synced, latex, open, onOpenChange,
         ) : (
           <>
             <div className="grid gap-2">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <label htmlFor="writing-prompt" className="font-medium">{zh ? '寫作指令' : 'Instructions'}</label>
-                <select value="" disabled={busy} className="h-9 rounded-lg border border-input bg-popover px-2 max-sm:h-11"
+                <select value="" disabled={busy || uncertain} className="h-9 rounded-lg border border-input bg-popover px-2 max-sm:h-11"
                   aria-label={zh ? '插入指令範本' : 'Insert a prompt'} onChange={e => {
                     const template = templates[Number(e.target.value)]
                     edit(template[zh ? 2 : 3] + (instruction ? '\n' + instruction : ''))
@@ -286,7 +334,7 @@ function Composer({ projectId, editor, docId, synced, latex, open, onOpenChange,
                 </select>
               </div>
               <Textarea ref={prompt} id="writing-prompt" className="min-h-24 max-h-52" value={instruction}
-                readOnly={busy} onChange={e => edit(e.target.value)} spellCheck={false}
+                readOnly={busy || uncertain} onChange={e => edit(e.target.value)} spellCheck={false}
                 placeholder={zh ? '描述想要的結果，或貼上 Claude Code 整理的完整指令。' :
                   'Describe your goal or paste a complete prompt prepared in Claude Code.'} />
               <span className="text-right text-xs text-muted-foreground tabular-nums">{instruction.length} / 4,000</span>
@@ -297,10 +345,10 @@ function Composer({ projectId, editor, docId, synced, latex, open, onOpenChange,
                 <span className="text-xs font-normal text-muted-foreground tabular-nums">{text.length} / 12,000</span>
               </label>
               <Textarea id="writing-source" className="min-h-24 max-h-52" value={text}
-                readOnly={busy} onChange={e => { setText(e.target.value); setConsent(false) }} spellCheck={false}
+                readOnly={busy || uncertain} onChange={e => { setText(e.target.value); setConsent(false) }} spellCheck={false}
                 placeholder={zh ? '貼上短文或錯誤訊息，也可以先在編輯區選取一段文字。' :
                   'Paste a short passage or error, or select an excerpt before opening.'} />
-              {stale && !busy && <Button variant="outline" onClick={useCurrent}>
+              {stale && !busy && !uncertain && <Button className="h-auto min-h-11 whitespace-normal" variant="outline" onClick={() => resetInput()}>
                 {zh ? '選取已變更，改用最新選取範圍' : 'Selection changed. Use current selection'}
               </Button>}
             </div>
@@ -310,20 +358,20 @@ function Composer({ projectId, editor, docId, synced, latex, open, onOpenChange,
                   'Selection omitted. Select one excerpt of at most 12,000 characters, short of the full file.'}
               </p>
             )}
-            <label className="flex items-start gap-3 leading-5">
-              <Checkbox className="mt-0.5 shrink-0" checked={consent} disabled={busy || !!blocked || !access || saving}
+            <label className="flex min-h-11 items-start gap-3 leading-5">
+              <Checkbox className="mt-0.5 shrink-0" checked={consent} disabled={!canConsent}
                 onCheckedChange={v => setConsent(v === true)} />
               <span>{zh ? '我已確認有權分享上方指令與片段，已移除私人及敏感資料，並同意傳送至 OpenAI。' :
                 'I have permission to share the instructions and excerpt above, have removed private and sensitive data, and agree to send them to OpenAI.'}</span>
             </label>
-            {(whole || oversize || error) && <p className="text-sm text-destructive [overflow-wrap:anywhere]" role="alert">
+            {uncertain && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            {!uncertain && (whole || oversize || error) && <p className="text-sm text-destructive [overflow-wrap:anywhere]" role="alert">
               {whole ? (zh ? '請只提供片段，勿傳送整份文件。' : 'Send an excerpt only, not a complete document.') :
                 oversize ? (zh ? '指令或片段超過上限，請縮短後再送出。' : 'Shorten the instructions or excerpt to fit the limits.') : error}
             </p>}
-            {error && <button className="justify-self-start underline underline-offset-4" onClick={() => {
-              edit('')
-              useCurrent()
-            }}>{zh ? '清除這次輸入，重新開始' : 'Discard input and start over'}</button>}
+            {error && <button className="justify-self-start underline underline-offset-4 max-sm:min-h-11" onClick={() => resetInput(true)}>
+              {zh ? '清除這次輸入，重新開始' : 'Discard input and start over'}
+            </button>}
             <div className="flex flex-wrap justify-between gap-2">
               <Button className="max-sm:h-11" variant="outline" disabled={!instruction.trim() && !text.trim()}
                 onClick={() => void copy([instruction, text].filter(Boolean).join('\n\n'))}>

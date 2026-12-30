@@ -15,6 +15,15 @@ Heading level, bold, italic, maths, symbols, links, `\ref`, `\cite`, figures, ta
 - **Tables**: choose the size when inserting. In visual mode, click a table to edit its cells (`Tab` moves between them); its toolbar adds and removes rows and columns, merges cells and sets alignment and borders.
 - **Figures**: upload an image, pick one from the project, or paste or drop an image into the editor. In visual mode the edit button on a figure changes its width, caption and label.
 
+## AI writing
+
+1. Select a short passage and open **AI writing**. The owner can turn **Cloud writing for this project** on or off here. Enabling it sends no document content.
+2. Choose a template or paste your own instructions. Review both fields. Leave out private and sensitive details and never paste the whole file. You can copy the input even when sending is paused.
+3. For each request, give consent and select **Generate** to send those instructions and the excerpt to OpenAI. No project files are attached automatically. Closing the dialog does not cancel a submitted request.
+4. Review the changes, numbers and citations. Direct replacement is limited to synced, single-line prose with a verified selection. If the selection changed or contains markup, copy the suggestion and compare manually.
+
+Authorized owners and editors each use their own allowance. Both your remaining allowance and the site grant limit the available amount. A hold is required before each request. If there is too little for one hold, the available amount shows zero. Sending pauses when the trial ends. If the result is unknown, ask the site owner to check the hold before sending again.
+
 ## Autocomplete
 
 Typing `\` suggests commands; `\ref{` and `\cite{` list the project's labels and bibliography keys. `Ctrl+Space` opens suggestions at any time.

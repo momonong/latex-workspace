@@ -1,0 +1,11 @@
+[Unit]
+Description=LaTeX Workspace private writing socket
+
+[Socket]
+ListenStream=/run/latex-workspace-gpt/writing.sock
+SocketUser=root
+SocketGroup=lw-server
+SocketMode=0660
+DirectoryMode=0755
+RemoveOnStop=yes
+Backlog=16

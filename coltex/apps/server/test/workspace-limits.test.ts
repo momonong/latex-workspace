@@ -22,7 +22,7 @@ test('single-use manager delegation, concurrent last slot, grant lock, independe
   const lead = await find('teamlead')
   const limits = '/admin/users/' + lead.id + '/allowance'
   assert.equal(lead.role, 'manager')
-  assert.deepEqual((await api('GET', limits, site)).json(), { ...grant, reserved: 0, accepted: 0, available: false })
+  assert.deepEqual((await api('GET', limits, site)).json(), { ...grant, reserved: 0, accepted: 0, available: false, usedCents: 0, heldCents: 0 })
   assert.equal((await api('GET', limits, manager)).statusCode, 403)
   assert.equal((await api('PUT', limits, manager, grant)).statusCode, 403)
   assert.equal((await api('PUT', limits, site, { ...grant, budgetCents: 1.5 })).statusCode, 400)
@@ -47,7 +47,7 @@ test('single-use manager delegation, concurrent last slot, grant lock, independe
   assert.equal(learner.role, 'user')
   assert.equal(learner.managerId, lead.id)
   assert.deepEqual((await api('GET', '/admin/users/' + learner.id + '/allowance', site)).json(),
-    { inviteLimit: 0, aiEnabled: false, budgetCents: 0, available: false, reserved: 0, accepted: 0 })
+    { inviteLimit: 0, aiEnabled: false, budgetCents: 0, available: false, usedCents: 0, heldCents: 0, reserved: 0, accepted: 0 })
   assert.equal((await api('POST', path, member, {})).statusCode, 403)
   assert.equal((await api('POST', path, manager, {})).statusCode, 403)
   const project = async (cookie: string) => {
@@ -61,9 +61,9 @@ test('single-use manager delegation, concurrent last slot, grant lock, independe
   assert.equal((await api('GET', two, manager)).statusCode, 404)
   const ai = one + '/writing'
   assert.deepEqual((await api('GET', ai, manager)).json(),
-    { owner: true, projectEnabled: false, allowed: true, budgetCents: 10000, remainingCents: 0, available: false })
+    { owner: true, projectEnabled: false, allowed: true, budgetCents: 10000, remainingCents: 0, model: null, expiresAt: null, available: false, usedCents: 0, heldCents: 0 })
   assert.equal((await api('PUT', ai, manager, { enabled: true })).statusCode, 503)
-  assert.equal((await api('POST', ai, manager, { requestId: randomUUID(), instruction: 'Polish', text: 'Prisms' })).statusCode, 503)
+  assert.equal((await api('POST', ai, manager, { consent: true, requestId: randomUUID(), instruction: 'Polish', text: 'Prisms' })).statusCode, 503)
   assert.equal((await api('GET', ai, member)).statusCode, 404)
   assert.equal((await api('POST', one + '/members', manager, { userId: learner.id, role: 'editor' })).statusCode, 201)
   assert.equal((await api('GET', one, member)).json().role, 'editor')

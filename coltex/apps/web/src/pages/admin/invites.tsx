@@ -176,8 +176,8 @@ export function AdminInvitesPage({ user }: { user: SessionUser }) {
                     'Team managers can invite members only. Projects stay private.'}</p>}
                   <AllowanceFields manager={role === 'manager'} value={grant} onChange={setGrant} />
                   {grant.aiEnabled && <p className="text-sm text-muted-foreground">{zh ?
-                    '僅預設權限與上限。GPT 贈額尚未核對，送出已鎖定。' :
-                    'Permissions and limits only. Sending is locked until the GPT grant is verified.'}</p>}
+                    '僅限贈額可用期間。專案擁有者須開啟雲端寫作，使用者每次送出前都要確認內容。' :
+                    'Requires available grant credit. The project owner enables cloud writing and each user confirms what to share before every request.'}</p>}
                 </>}
                 <Button type="submit" className="max-sm:h-11" disabled={busy || (!isAdmin && !remaining)}>
                   {busy ? <Spinner /> : <Link2 />} {t('Create link')}

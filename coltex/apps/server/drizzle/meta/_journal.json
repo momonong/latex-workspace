@@ -330,6 +330,13 @@
       "when": 1798617600046,
       "tag": "0046_workspace_allowances",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798617600047,
+      "tag": "0047_workspace_writing",
+      "breakpoints": true
     }
   ]
 }

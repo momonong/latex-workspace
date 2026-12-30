@@ -34,7 +34,7 @@ The number on **Logs** is the error count. The log lists errors, warnings and ty
 
 - each with the LaTeX message, and for common problems an explanation (a missing package, for example, names the package to add);
 - click one to jump to its file and line;
-- the raw log is there too, and the AI can explain or fix the errors.
+- you can also view the raw log. For help, remove sensitive details, paste a short error excerpt into **AI writing** and choose **Compile error**.
 
 > When a build fails, the PDF of the last successful build stays on screen.
 
