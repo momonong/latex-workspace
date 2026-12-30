@@ -168,13 +168,13 @@ describe('accounts and project permissions', () => {
     assert.equal(anon.statusCode, 401)
   })
 
-  test('admins invite members into their own team and manage only them', async () => {
-    const byAdmin = await t.app.inject({ method: 'POST', url: '/api/admin/invites', headers: { cookie: adminCookie }, payload: { email: 'ivy@lab.test', role: 'manager' } })
+  test('team managers invite members without account administration or inherited AI', async () => {
+    const byAdmin = await t.app.inject({ method: 'POST', url: '/api/admin/invites', headers: { cookie: adminCookie }, payload: { email: 'ivy@lab.test', role: 'manager', allowance: { inviteLimit: 2, aiEnabled: true, budgetCents: 10000 } } })
     assert.equal(byAdmin.statusCode, 201)
     const ivy = cookieFrom(
       await t.app.inject({ method: 'POST', url: `/api/invites/${byAdmin.json().token}/accept`, payload: { name: 'Ivy', email: 'ivy@lab.test', password: 'Correct-horse-7' } }),
     )
-    // Ivy's AI group is what her members get.
+    // Even a pre-existing AI group must not flow through an invitation.
     await t.db.insert(aiGroups).values({ id: 'lab', name: 'Lab', policy: { mode: 'all', providers: [], models: [] } })
     const ivyId = (await t.db.select({ id: user.id }).from(user).where(eq(user.email, 'ivy@lab.test')))[0]!.id
     await t.db.insert(aiUserGroups).values({ userId: ivyId, groupId: 'lab' })
@@ -196,36 +196,36 @@ describe('accounts and project permissions', () => {
       await t.app.inject({ method: 'POST', url: `/api/invites/${mine.json().token}/accept`, payload: { name: 'Sam', email: 'sam@lab.test', password: 'Correct-horse-8' } }),
     )
     const users = async (cookie: string) => (await t.app.inject({ url: '/api/admin/users', headers: { cookie } })).json() as { id: string; email: string; role: string; managerId: string | null; banned: boolean }[]
-    const ivyView = await users(ivy)
-    assert.deepEqual(ivyView.map(u => u.email), ['ivy@lab.test', 'sam@lab.test'])
-    const samRow = ivyView.find(u => u.email === 'sam@lab.test')!
-    assert.equal(samRow.managerId, ivyId)
-    assert.equal((await t.db.select().from(aiUserGroups).where(eq(aiUserGroups.userId, samRow.id)))[0]?.groupId, 'lab')
-
-    // Ivy manages Sam, not Alice (not in her team), herself, or the system administrator.
+    assert.equal((await t.app.inject({ url: '/api/admin/users', headers: { cookie: ivy } })).statusCode, 403)
     const everyone = await users(adminCookie)
+    const samRow = everyone.find(u => u.email === 'sam@lab.test')!
+    assert.equal(samRow.managerId, ivyId)
+    assert.equal((await t.db.select().from(aiUserGroups).where(eq(aiUserGroups.userId, samRow.id))).length, 0)
     const alice = everyone.find(u => u.email === 'alice@lab.test')!
     const adminRow = everyone.find(u => u.role === 'admin')!
     const act = (method: 'PUT' | 'POST' | 'DELETE', url: string, payload?: object, cookie = ivy) => t.app.inject({ method, url: `/api/admin/users/${url}`, headers: { cookie }, payload })
-    assert.equal((await act('PUT', `${alice.id}/suspended`, { suspended: true })).statusCode, 404)
-    assert.equal((await act('DELETE', alice.id)).statusCode, 404)
-    assert.equal((await act('PUT', `${adminRow.id}/suspended`, { suspended: true })).statusCode, 404)
+    assert.equal((await act('PUT', `${alice.id}/suspended`, { suspended: true })).statusCode, 403)
+    assert.equal((await act('DELETE', alice.id)).statusCode, 403)
+    assert.equal((await act('PUT', `${adminRow.id}/suspended`, { suspended: true })).statusCode, 403)
     assert.equal((await act('PUT', `${ivyId}/suspended`, { suspended: true })).statusCode, 403)
     assert.equal((await act('PUT', `${samRow.id}/role`, { role: 'manager' })).statusCode, 403, 'roles are the system administrator’s')
-    assert.equal((await act('POST', `${samRow.id}/password`, { password: 'weak' })).statusCode, 400)
-    assert.equal((await act('POST', `${samRow.id}/password`, { password: 'Correct-horse-9' })).statusCode, 204)
-    assert.equal((await act('PUT', `${samRow.id}/suspended`, { suspended: true })).statusCode, 204)
+    assert.equal((await act('POST', `${samRow.id}/password`, { password: 'weak' })).statusCode, 403)
+    assert.equal((await act('POST', `${samRow.id}/password`, { password: 'Correct-horse-9' })).statusCode, 403)
+    assert.equal((await act('DELETE', samRow.id)).statusCode, 403)
+    assert.equal((await act('PUT', `${samRow.id}/suspended`, { suspended: true })).statusCode, 403)
+    assert.equal((await act('POST', `${samRow.id}/password`, { password: 'Correct-horse-9' }, adminCookie)).statusCode, 204)
+    assert.equal((await act('PUT', `${samRow.id}/suspended`, { suspended: true }, adminCookie)).statusCode, 204)
     assert.equal((await t.app.inject({ url: '/api/projects', headers: { cookie: sam } })).statusCode, 401, 'suspending signs them out')
-    assert.equal((await act('PUT', `${samRow.id}/suspended`, { suspended: false })).statusCode, 204)
+    assert.equal((await act('PUT', `${samRow.id}/suspended`, { suspended: false }, adminCookie)).statusCode, 204)
     const signIn = await t.app.inject({ method: 'POST', url: '/api/auth/sign-in/email', headers: { origin: 'http://localhost:3000' }, payload: { email: 'sam@lab.test', password: 'Correct-horse-9' } })
     assert.equal(signIn.statusCode, 200)
 
     // The system administrator moves people between teams and changes roles, never making a second one.
     assert.equal((await act('PUT', `${alice.id}/team`, { managerId: ivyId }, adminCookie)).statusCode, 204)
-    assert.ok((await users(ivy)).some(u => u.email === 'alice@lab.test'))
+    assert.equal((await users(adminCookie)).find(u => u.id === alice.id)!.managerId, ivyId)
     assert.equal((await act('PUT', `${alice.id}/team`, { managerId: adminRow.id }, adminCookie)).statusCode, 400, 'a team is led by an admin')
     assert.equal((await act('PUT', `${alice.id}/team`, { managerId: null }, adminCookie)).statusCode, 204)
-    assert.ok(!(await users(ivy)).some(u => u.email === 'alice@lab.test'))
+    assert.equal((await users(adminCookie)).find(u => u.id === alice.id)!.managerId, null)
     assert.equal((await act('PUT', `${alice.id}/role`, { role: 'admin' }, adminCookie)).statusCode, 400)
     const setRole = await t.app.inject({ method: 'POST', url: '/api/auth/admin/set-role', headers: { cookie: adminCookie, origin: 'http://localhost:3000' }, payload: { userId: alice.id, role: 'admin' } })
     assert.equal(setRole.statusCode, 403)
@@ -237,22 +237,44 @@ describe('accounts and project permissions', () => {
 
     const listed = (await t.app.inject({ url: '/api/admin/invites', headers: { cookie: ivy } })).json()
     assert.deepEqual(listed.map((i: { id: string }) => i.id), [mine.json().invite.id])
+    assert.equal((await invite({})).statusCode, 403, 'demotion cleared the delegation')
+    assert.equal((await act('PUT', `${ivyId}/allowance`, { inviteLimit: 2, aiEnabled: true, budgetCents: 10000 }, adminCookie)).statusCode, 200)
     const pending = await invite({})
     const others = (await t.app.inject({ url: '/api/admin/invites', headers: { cookie: adminCookie } })).json().filter((i: { id: string; usedAt: string | null }) => i.id !== pending.json().invite.id && !i.usedAt)
     if (others[0]) assert.equal((await t.app.inject({ method: 'DELETE', url: `/api/admin/invites/${others[0].id}`, headers: { cookie: ivy } })).statusCode, 404)
     assert.equal((await t.app.inject({ method: 'DELETE', url: `/api/admin/invites/${pending.json().invite.id}`, headers: { cookie: ivy } })).statusCode, 204)
 
     // Removing a member deletes the account.
-    assert.equal((await act('DELETE', samRow.id)).statusCode, 204)
+    assert.equal((await act('DELETE', samRow.id, undefined, adminCookie)).statusCode, 204)
     assert.ok(!(await users(adminCookie)).some(u => u.email === 'sam@lab.test'))
   })
 
-  test('people to share with are found by name or email; wildcards are plain text', async () => {
-    const search = (q: string, cookie = aliceCookie) => t.app.inject({ url: `/api/users/search?q=${encodeURIComponent(q)}`, headers: { cookie } })
-    assert.deepEqual((await search('ALI')).json().map((u: { email: string }) => u.email), ['alice@lab.test'])
-    assert.ok((await search('lab.test')).json().some((u: { email: string }) => u.email === 'admin@lab.test'))
-    assert.deepEqual((await search('%')).json(), [])
+  test('sharing uses the exact username without disclosing another account’s email', async () => {
+    const search = (q: string) => t.app.inject({ url: `/api/users/search?q=${encodeURIComponent(q)}`, headers: { cookie: aliceCookie } })
+    const { id, username, name } = (await t.app.inject({ url: '/api/auth/get-session', headers: { cookie: adminCookie } })).json().user
+    for (const query of [username.slice(0, -1), name, 'admin@lab.test', 'lab.test', '%']) {
+      assert.deepEqual((await search(query)).json(), [])
+    }
+    for (const query of [username, '@' + username.toUpperCase()]) {
+      assert.deepEqual((await search(query)).json(), [{ id, username, name, email: null }])
+    }
     assert.equal((await t.app.inject({ url: '/api/users/search?q=ali' })).statusCode, 401)
+
+    const headers = { cookie: aliceCookie }
+    const project = await t.app.inject({ method: 'POST', url: '/api/projects', headers, payload: { name: 'Private workbook' } })
+    assert.equal(project.statusCode, 201)
+    const url = `/api/projects/${project.json().id}/members`
+    for (const email of ['admin@lab.test', 'unknown@lab.test']) {
+      const attempt = await t.app.inject({ method: 'POST', url, headers, payload: { email, role: 'editor' } })
+      assert.equal(attempt.statusCode, 400)
+    }
+    const added = await t.app.inject({ method: 'POST', url, headers, payload: { username, role: 'editor' } })
+    assert.equal(added.statusCode, 201)
+    assert.equal(added.json().userId, id)
+    assert.equal(added.json().email, null)
+    const members = (await t.app.inject({ url, headers })).json() as { userId: string; email: string | null }[]
+    assert.equal(members.length, 2)
+    assert.ok(members.every(member => member.email === null))
   })
 
   test('changed and reset passwords follow the same rules', async () => {

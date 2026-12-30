@@ -26,8 +26,8 @@ export const ADMIN: SettingsItem[] = [
   { title: tk('Storage & backups'), href: '#/admin/backups', route: '/admin/backups' },
 ]
 
-/** The pages admins (team leaders) share with the system administrator: their team and their invitations. */
-const TEAM_ROUTES = new Set(['/admin/users', '/admin/invites'])
+/** The pages admins (team leaders) share with the system administrator: only their invitations. */
+const TEAM_ROUTES = new Set(['/admin/invites'])
 
 /** The administration pages someone can open: all for the system administrator, the team's for admins. */
 export function adminItems(user: { role?: string | null }): SettingsItem[] {

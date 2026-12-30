@@ -1,6 +1,7 @@
 // LaTeX Workspace · 2026-12-20 · Author workspace and separate proof review.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
+  BookOpen,
   ChevronDown,
   CircleAlert,
   Code2,
@@ -23,6 +24,7 @@ import {
   Settings2,
   MessageSquareText,
   MessagesSquare,
+  PenLine,
   Play,
   ScrollText,
   UserPlus,
@@ -53,6 +55,7 @@ import { setOnScreen } from '../lib/notifications.ts'
 import { useProjectMetadata } from '../lib/use-project-metadata.ts'
 import { PING_TIMEOUT_MS, openPdfWindow, pdfChannel, type EditorMessage, type PdfWindowMessage } from '../lib/pdf-window.ts'
 import { ChatPanel } from './ChatPanel.tsx'
+import { WritingAssistant } from './WritingAssistant.tsx'
 import { DraftPanel } from './DraftPanel.tsx'
 import { versionKey, versionTitle } from './drafts.ts'
 import { EditorToolbar } from './EditorToolbar.tsx'
@@ -68,6 +71,7 @@ import { setEditorAccount, useEditorSettings } from '../lib/editor-settings.ts'
 import { COMPACT_QUERY, NARROW_QUERY, useMediaQuery } from '../lib/use-media-query.ts'
 import { SearchPanel } from '../search/search-panel.tsx'
 import { ReferencesPanel } from '../references/references-panel.tsx'
+import { useGuide } from './WorkspaceGuide.tsx'
 import { ShortcutsDialog } from './ShortcutsDialog.tsx'
 import { HistoryView } from './HistoryView.tsx'
 import { openConvert } from './ConvertDialog.tsx'
@@ -131,7 +135,9 @@ export function EditorPage({ projectId, user }: { projectId: string; user: Sessi
     if (project?.draft) remember(versionKey(user.id, project.draft.group), projectId)
   }, [project?.draft?.group, projectId, user.id])
   const [role, setRole] = useState<ProjectRole>('viewer')
+  const guide = useGuide()
   const [sharing, setSharing] = useState(false)
+  const [writingOpen, setWritingOpen] = useState(false)
   const [wordCountOpen, setWordCountOpen] = useState(false)
   const [files, setFiles] = useState<FileEntry[]>([])
   const [folders, setFolders] = useState<string[]>([])
@@ -1155,8 +1161,10 @@ export function EditorPage({ projectId, user }: { projectId: string; user: Sessi
             },
             { id: 'versions', icon: Layers, label: zh ? '版本' : 'Versions', active: side === 'versions', onClick: toggleVersions },
             { id: 'chat', icon: MessagesSquare, label: t('Chat'), active: chatOpen, count: chat.unread, onClick: () => setSide(v => (v === 'chat' ? null : 'chat')) },
+            ...(canEdit ? [{ id: 'writing', icon: PenLine, label: zh ? 'AI 寫作' : 'AI writing', active: writingOpen, onClick: () => setWritingOpen(true) }] : []),
           ]}
           bottom={[
+            { id: 'guide', icon: BookOpen, label: guide.label, active: guide.open, onClick: guide.show },
             { id: 'shortcuts', icon: Keyboard, label: t('Shortcuts'), active: shortcutsOpen, onClick: () => setShortcutsOpen(true) },
             { id: 'settings', icon: Settings2, label: t('Settings'), active: settingsOpen, onClick: () => setSettingsOpen(true) },
           ]}
@@ -1197,6 +1205,11 @@ export function EditorPage({ projectId, user }: { projectId: string; user: Sessi
           {sidePane && compact && <div className={cn('absolute inset-0 z-20 flex flex-col bg-card', sidePane.props.className)}>{sidePane.node}</div>}
         </div>
       </div>
+      {canEdit && project?.id === projectId && (
+        <WritingAssistant key={projectId} projectId={projectId} open={writingOpen} onOpenChange={setWritingOpen}
+          editor={shared && layout !== 'pdf' ? editorHandle : null} docId={doc?.docId} latex={latexDoc}
+          synced={!switchBlock} />
+      )}
       <LinkedFileDialog
         projectId={projectId}
         dir={linkDir}

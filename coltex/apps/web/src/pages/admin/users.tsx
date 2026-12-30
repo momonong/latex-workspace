@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Ban, Check, History, KeyRound, MoreHorizontal, Search, ShieldCheck, Trash2, Unlock, UserCheck, UserMinus, UserPlus, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { passwordProblem, type InviteRole, type ManagedUser } from '@coltex/shared'
+import { LimitsButton } from './allowances'
 import { PasswordStrength } from '@/components/auth/PasswordStrength'
 import { confirmDialog } from '@/components/confirm'
 import { Badge } from '@/components/ui/badge'
@@ -38,11 +39,7 @@ import { cn } from '@/lib/utils'
 
 type Filter = 'all' | 'manager' | 'suspended'
 
-/**
- * Manage users: the system administrator sees everyone, changes roles and
- * moves members between teams; an admin sees themselves and their team, and
- * resets passwords, suspends and removes only those members.
- */
+// System administrator only. Team managers have a separate invitation page.
 export function AdminUsersPage({ user: me }: { user: SessionUser }) {
   const system = me.role === 'admin'
   const [users, setUsers] = useState<ManagedUser[]>()
@@ -99,7 +96,7 @@ export function AdminUsersPage({ user: me }: { user: SessionUser }) {
     }
     return u.managerId ? (byId.get(u.managerId)?.name ?? '—') : '—'
   }
-  const columns = system ? 7 : 6
+  const columns = system ? 8 : 6
 
   return (
     <>
@@ -130,11 +127,12 @@ export function AdminUsersPage({ user: me }: { user: SessionUser }) {
           <TableHeader>
             <TableRow className="bg-muted/40 hover:bg-muted/40">
               <TableHead className={cn('pl-4', COLUMN.first)}>{t('User')}</TableHead>
-              <TableHead className={COLUMN.gap}>{t('Role')}</TableHead>
+              <TableHead className={cn(COLUMN.gap, '@max-lg:hidden')}>{t('Role')}</TableHead>
               {system && <TableHead className={cn(COLUMN.gap, COLUMN.person, '@max-3xl:hidden')}>{t('Team')}</TableHead>}
               <TableHead className={cn(COLUMN.gap, '@max-md:hidden')}>{t('Status')}</TableHead>
               <TableHead className={cn(COLUMN.gap, '@max-2xl:hidden')}>{t('Joined')}</TableHead>
               <TableHead className="w-full @max-xl:hidden" />
+              {system && <TableHead>{getLocale() === 'zh-TW' ? '帳號權限' : 'Access'}</TableHead>}
               <TableHead className="w-12" />
             </TableRow>
           </TableHeader>
@@ -150,7 +148,7 @@ export function AdminUsersPage({ user: me }: { user: SessionUser }) {
             <AnimatePresence initial={false}>
               {shown.map((u, i) => {
                 const self = u.id === me.id
-                // Your own account is changed in Settings → Account; the system administrator's only there.
+                // Site limits are separate from account recovery and role changes.
                 const manageable = !self && u.role !== 'admin'
                 return (
                   <motion.tr
@@ -164,13 +162,14 @@ export function AdminUsersPage({ user: me }: { user: SessionUser }) {
                   >
                     <TableCell className={cn('w-full max-w-0 pl-4', COLUMN.first)}>
                       <div className="flex items-center gap-3">
-                        <UserAvatar id={u.id} name={u.name} className="shrink-0" />
+                        <UserAvatar id={u.id} name={u.name} className="shrink-0 @max-sm:hidden" />
                         <div className="min-w-0">
                           <div className="truncate font-medium">
                             {u.name}
                             {self && <span className="ml-1.5 text-xs font-normal text-muted-foreground">{t('(you)')}</span>}
                           </div>
                           <div className="truncate text-xs text-muted-foreground">@{u.username}{u.email && ' · ' + u.email}</div>
+                          <div className="truncate text-xs text-muted-foreground @lg:hidden">{t(ROLE_NAME[u.role] ?? 'Member')}</div>
                           {u.banned && (
                             <Badge variant="destructive" className="mt-1 @md:hidden">
                               {t('Suspended')}
@@ -179,7 +178,7 @@ export function AdminUsersPage({ user: me }: { user: SessionUser }) {
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell className={COLUMN.gap}>
+                    <TableCell className={cn(COLUMN.gap, '@max-lg:hidden')}>
                       {u.role === 'admin' ? (
                         <Badge className="gap-1">
                           <ShieldCheck /> {t('System admin')}
@@ -212,6 +211,7 @@ export function AdminUsersPage({ user: me }: { user: SessionUser }) {
                     </TableCell>
                     <TableCell className={cn(COLUMN.gap, 'text-sm whitespace-nowrap text-muted-foreground @max-2xl:hidden')}>{timeAgo(u.createdAt)}</TableCell>
                     <TableCell className="@max-xl:hidden" />
+                    {system && <TableCell><LimitsButton user={u} /></TableCell>}
                     <TableCell>
                       {manageable && (
                         <DropdownMenu>

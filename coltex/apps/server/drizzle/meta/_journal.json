@@ -323,6 +323,13 @@
       "when": 1797963300000,
       "tag": "0045_project_drafts",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1798617600046,
+      "tag": "0046_workspace_allowances",
+      "breakpoints": true
     }
   ]
 }

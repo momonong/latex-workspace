@@ -16,6 +16,7 @@ import {
   UsersRound,
   type LucideIcon,
 } from 'lucide-react'
+import { GuideButton } from '@/components/WorkspaceGuide'
 import { Logo, LogoMark, SourceLink } from '@/components/brand'
 import {
   Breadcrumb,
@@ -349,7 +350,10 @@ export function AppShell({ user, route, children }: { user: SessionUser; route: 
               ))}
             </BreadcrumbList>
           </Breadcrumb>
-          <div className="ml-auto flex shrink-0 items-center"><SourceLink /></div>
+          <div className="ml-auto flex shrink-0 items-center gap-1 md:gap-3">
+            <GuideButton />
+            <SourceLink />
+          </div>
         </header>
         <div key={route} className="lw-sheet min-h-0 flex-1 overflow-y-auto">
           <div className="w-full px-4 py-6 md:px-6">

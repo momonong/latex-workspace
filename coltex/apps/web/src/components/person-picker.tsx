@@ -11,7 +11,7 @@ export type PickedGroup = { id: string; name: string; members: number }
 export type Picked = { kind: 'user'; user: UserMatch } | { kind: 'group'; group: PickedGroup }
 
 /**
- * Find someone with an account here by part of their username, name or email, or one
+ * Find an account by exact username, or one
  * of the given groups by name (the share dialog offers the person's groups).
  */
 export function PersonPicker({
@@ -64,7 +64,7 @@ export function PersonPicker({
 
   const q = value.trim().toLowerCase()
   const groupMatches = q && !picked.current ? groups.filter(g => !exclude.has(g.id) && g.name.toLowerCase().includes(q)) : []
-  const matches: Picked[] = [...groupMatches.map(group => ({ kind: 'group' as const, group })), ...people.map(user => ({ kind: 'user' as const, user }))]
+  const matches: Picked[] = [...groupMatches.map(group => ({ kind: 'group' as const, group })), ...people.filter(user => user.username === q.replace(/^@/, '')).map(user => ({ kind: 'user' as const, user }))]
 
   const pick = (p: Picked) => {
     picked.current = true
@@ -82,6 +82,7 @@ export function PersonPicker({
           role="combobox"
           aria-expanded={shown}
           aria-autocomplete="list"
+          aria-label={placeholder}
           placeholder={placeholder}
           value={value}
           onChange={e => {
@@ -129,7 +130,7 @@ export function PersonPicker({
                   <UserAvatar id={m.user.id} name={m.user.name} className="size-6 text-[11px]" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm">{m.user.name}</span>
-                    <span className="block truncate text-xs text-muted-foreground">@{m.user.username}{m.user.email && ' · ' + m.user.email}</span>
+                    <span className="block truncate text-xs text-muted-foreground">@{m.user.username}</span>
                   </span>
                 </>
               ) : (

@@ -468,7 +468,15 @@ export const SetupBody = z.object({
 }).refine(body => !!body.username || !!(body.name && body.email))
 export type SetupBody = z.infer<typeof SetupBody>
 
+export const WorkspaceAllowance = z.object({
+  inviteLimit: z.number().int().min(0).max(1000),
+  aiEnabled: z.boolean(),
+  budgetCents: z.number().int().min(0).max(1000000),
+}).strict()
+export type WorkspaceAllowance = z.infer<typeof WorkspaceAllowance>
+
 export const CreateInviteBody = z.object({
+  allowance: WorkspaceAllowance.optional(),
   email: z.email().optional(),
   role: InviteRole.default('user'),
   expiresInDays: z.number().int().min(1).max(90).default(7),
@@ -477,6 +485,7 @@ export const CreateInviteBody = z.object({
 })
 
 export const Invite = z.object({
+  allowance: WorkspaceAllowance.optional(),
   id: z.string(),
   email: z.string().nullable(),
   role: UserRole,
@@ -509,7 +518,7 @@ export const AcceptInviteBody = SetupBody
 export const ShareRole = z.enum(['editor', 'reviewer', 'viewer'])
 export type ShareRole = z.infer<typeof ShareRole>
 
-/** An account found while typing a username, name or email to share with. */
+/** An account found by exact username. Public matches never expose email. */
 export const UserMatch = z.object({ id: z.string(), name: z.string(), username: z.string(), email: z.string().nullable() })
 export type UserMatch = z.infer<typeof UserMatch>
 

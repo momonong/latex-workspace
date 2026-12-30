@@ -1,12 +1,13 @@
 import type { SecretBox } from '../ai/credentials.ts'
 import crypto from 'node:crypto'
-import { and, asc, count, desc, eq, gt, ilike, isNull, or, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gt, isNull, or, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { customAlphabet } from 'nanoid'
-import { passwordProblem, type SetupBody, type InviteRole, type Invite, type InviteInfo, type ManagedUser, type UserMatch, type UserRole } from '@coltex/shared'
+import { passwordProblem, type WorkspaceAllowance, type SetupBody, type InviteRole, type Invite, type InviteInfo, type ManagedUser, type UserMatch, type UserRole } from '@coltex/shared'
 import type { Db } from '../db/client.ts'
 import { account as credentials, aiUserGroups, invites, signInLocks, teamMembers, user } from '../db/schema.ts'
 import { BadRequestError, ConflictError, ForbiddenError, GoneError, NotFoundError } from '../errors.ts'
+import { checkIssuer, redeemAllowance } from '../workspace/access.ts'
 import type { Auth } from './auth.ts'
 
 const newInviteId = customAlphabet('0123456789abcdefghijklmnopqrstuvwxyz', 16)
@@ -55,41 +56,48 @@ export class AccountService {
   /** Admins invite members into their own team; the system administrator also invites admins. */
   async createInvite(
     creator: Viewer,
-    opts: { email?: string; role: InviteRole; expiresInDays: number; aiGroupId?: string | null },
+    opts: { allowance?: WorkspaceAllowance; email?: string; role: InviteRole; expiresInDays: number; aiGroupId?: string | null },
   ): Promise<{ invite: Invite; token: string }> {
     if (creator.role !== 'admin' && opts.role !== 'user') throw new ForbiddenError('Only the system administrator can invite admins')
-    // AI access is the system administrator's to give (an admin's members get the admin's group).
+    // AI access is the system administrator's to give.
     if (creator.role !== 'admin' && opts.aiGroupId) throw new ForbiddenError('Only the system administrator can choose an AI group')
     const createdBy = creator.id
     const token = crypto.randomBytes(32).toString('base64url')
-    const [row] = await this.db
-      .insert(invites)
-      .values({
-        id: newInviteId(),
-        tokenHash: hashToken(token),
-        tokenSealed: this.box.seal(token),
-        email: opts.email?.toLowerCase() ?? null,
-        role: opts.role,
-        aiGroupId: opts.aiGroupId ?? null,
-        createdBy,
-        expiresAt: new Date(Date.now() + opts.expiresInDays * 86_400_000),
-      })
-      .returning()
-    return { invite: this.toInvite(row!, null), token }
+    const grant = opts.allowance
+    if (grant && creator.role !== 'admin') throw new ForbiddenError('Only system administrators can set limits')
+    if (grant?.inviteLimit && opts.role !== 'manager') throw new BadRequestError('Only team managers have invitation slots')
+    return this.db.transaction(async tx => {
+      const role = await checkIssuer(tx, creator.id, opts.role, true, true)
+      if (role !== creator.role) throw new ForbiddenError('Role changed')
+      const [row] = await tx
+        .insert(invites)
+        .values({
+          id: newInviteId(),
+          tokenHash: hashToken(token),
+          tokenSealed: this.box.seal(token),
+          email: opts.email?.toLowerCase() ?? null,
+          role: opts.role,
+          aiGroupId: opts.aiGroupId ?? null,
+          createdBy,
+          expiresAt: new Date(Date.now() + opts.expiresInDays * 86_400_000),
+        })
+        .returning()
+      if (grant) {
+        await tx.execute(sql`INSERT INTO workspace_invite_allowances(invite_id, invite_limit, ai_enabled, budget_cents)
+          VALUES (${row!.id}, ${grant.inviteLimit}, ${grant.aiEnabled}, ${grant.budgetCents})`)
+      }
+      return { invite: { ...this.toInvite(row!, null), allowance: grant }, token }
+    })
   }
 
-  /**
-   * Accounts whose username, name or email contains `query`, for picking someone to
-   * share with. Suspended accounts are left out.
-   */
-  async searchUsers(query: string, limit = 8): Promise<UserMatch[]> {
-    const q = `%${query.trim().replace(/[\\%_]/g, c => `\\${c}`)}%`
+  /** Exact handles only. A member cannot browse the directory or discover email addresses. */
+  async searchUsers(query: string): Promise<UserMatch[]> {
+    const handle = query.trim().replace(/^@/, '').toLowerCase()
     return this.db
-      .select({ id: user.id, name: user.name, username: user.username, email: user.email })
+      .select({ id: user.id, name: user.name, username: user.username, email: sql<null>`null` })
       .from(user)
-      .where(and(or(ilike(user.username, q), ilike(user.name, q), ilike(user.email, q)), or(isNull(user.banned), eq(user.banned, false))))
-      .orderBy(sql`${user.username} = ${query.trim().toLowerCase()} desc`, asc(user.name))
-      .limit(limit)
+      .where(and(eq(user.username, handle), or(isNull(user.banned), eq(user.banned, false))))
+      .limit(1)
   }
 
   /** All invitations for the system administrator; an admin's own for admins. */
@@ -100,7 +108,11 @@ export class AccountService {
       .leftJoin(user, eq(user.id, invites.usedBy))
       .where(viewer.role === 'admin' ? undefined : eq(invites.createdBy, viewer.id))
       .orderBy(desc(invites.createdAt))
-    return rows.map(r => this.toInvite(r.invite, r.usedByEmail, r.usedByUsername))
+    const grants = viewer.role === 'admin'
+      ? (await this.db.execute<WorkspaceAllowance & { id: string }>(sql`SELECT invite_id AS id, invite_limit AS "inviteLimit",
+        ai_enabled AS "aiEnabled", budget_cents AS "budgetCents" FROM workspace_invite_allowances`)).rows : []
+    const byInvite = new Map(grants.map(({ id, ...grant }) => [id, grant]))
+    return rows.map(r => ({ ...this.toInvite(r.invite, viewer.role === 'admin' ? r.usedByEmail : null, r.usedByUsername), allowance: byInvite.get(r.invite.id) }))
   }
 
   async revokeInvite(id: string, viewer: Viewer): Promise<void> {
@@ -117,10 +129,11 @@ export class AccountService {
   /** Claim and create together. A conflict must not burn the link or leave a partial account. */
   async acceptInvite(token: string, account: SetupBody): Promise<string> {
     return this.db.transaction(async tx => {
+      const candidate = await this.findUsableInvite(token, tx)
       const [invite] = await tx
         .update(invites)
-        .set({ usedAt: new Date() })
-        .where(and(eq(invites.tokenHash, hashToken(token)), isNull(invites.usedAt), gt(invites.expiresAt, new Date())))
+        .set({ usedAt: sql`clock_timestamp()` })
+        .where(and(eq(invites.id, candidate.id), isNull(invites.usedAt), gt(invites.expiresAt, sql`clock_timestamp()`)))
         .returning()
       if (!invite) throw new GoneError('This invite link is invalid, expired, or already used')
       if (invite.email && invite.email !== account.email?.toLowerCase()) {
@@ -128,28 +141,28 @@ export class AccountService {
       }
       const { id: userId, username } = await this.createUser(tx, account, invite.role)
       await tx.update(invites).set({ usedBy: userId }).where(eq(invites.id, invite.id))
-      // A member an admin invited joins that admin's team, and their AI group unless the invitation chose one.
+      await redeemAllowance(tx, invite.id, userId)
+      // A member an admin invited joins that admin's team, never their AI group.
       const [creator] = invite.createdBy ? await tx.select({ role: user.role }).from(user).where(eq(user.id, invite.createdBy)) : []
       const team = creator?.role === 'manager' && invite.role === 'user' ? invite.createdBy : null
       if (team) await tx.insert(teamMembers).values({ userId, managerId: team }).onConflictDoNothing()
-      const [teamGroup] = team && !invite.aiGroupId ? await tx.select({ groupId: aiUserGroups.groupId }).from(aiUserGroups).where(eq(aiUserGroups.userId, team)) : []
-      const groupId = invite.aiGroupId ?? teamGroup?.groupId
+      const groupId = invite.aiGroupId
       if (groupId) await tx.insert(aiUserGroups).values({ userId, groupId }).onConflictDoNothing()
       return username
     })
   }
 
-  // ---- Managing accounts: the system administrator everyone, an admin their own team ----
+  // ---- Managing accounts: system administrator only ----
 
-  /** The users page: everyone for the system administrator; an admin and their team for an admin. */
+  /** Only the system administrator may browse accounts. */
   async listUsers(viewer: Viewer): Promise<ManagedUser[]> {
+    if (viewer.role !== 'admin') throw new ForbiddenError('System administrator access required')
     const rows = await this.db
       .select({ u: user, managerId: teamMembers.managerId, leaderRole: leader.role, lockedAt: signInLocks.lockedAt })
       .from(user)
       .leftJoin(teamMembers, eq(teamMembers.userId, user.id))
       .leftJoin(leader, eq(leader.id, teamMembers.managerId))
       .leftJoin(signInLocks, eq(signInLocks.userId, user.id))
-      .where(viewer.role === 'admin' ? undefined : or(eq(user.id, viewer.id), and(eq(teamMembers.managerId, viewer.id), eq(user.role, 'user'))))
       .orderBy(asc(user.createdAt))
     return rows.map(r => ({
       id: r.u.id,
@@ -193,8 +206,13 @@ export class AccountService {
   async setRole(viewer: Viewer, userId: string, role: InviteRole): Promise<void> {
     if (viewer.role !== 'admin') throw new ForbiddenError('Only the system administrator can change roles')
     await this.managed(viewer, userId)
-    const ctx = await this.auth.$context
-    await ctx.internalAdapter.updateUser(userId, { role })
+    await this.db.transaction(async tx => {
+      await tx.update(user).set({ role }).where(eq(user.id, userId))
+      if (role === 'user') {
+        await tx.delete(invites).where(and(eq(invites.createdBy, userId), isNull(invites.usedAt)))
+        await tx.execute(sql`UPDATE workspace_allowances SET invite_limit=0 WHERE user_id=${userId}`)
+      }
+    })
   }
 
   /** Put a member in an admin's team, or in none (system administrator only). */
@@ -211,21 +229,12 @@ export class AccountService {
     await this.db.insert(teamMembers).values({ userId, managerId }).onConflictDoUpdate({ target: teamMembers.userId, set: { managerId } })
   }
 
-  /**
-   * Someone the viewer may manage: anyone but themselves and the system
-   * administrator for the system administrator; their own team's members for
-   * an admin. Others are "not found", so an admin learns nothing about them.
-   */
+  /** Team managers can issue member invitations only. */
   private async managed(viewer: Viewer, userId: string): Promise<{ role: string }> {
-    if (userId === viewer.id) throw new ForbiddenError('Change your own account in Settings → Account')
-    const [row] = await this.db
-      .select({ role: user.role, managerId: teamMembers.managerId })
-      .from(user)
-      .leftJoin(teamMembers, eq(teamMembers.userId, user.id))
-      .where(eq(user.id, userId))
-    const role = row?.role ?? 'user'
-    const mine = viewer.role === 'admin' || (viewer.role === 'manager' && role === 'user' && row?.managerId === viewer.id)
-    if (!row || !mine) throw new NotFoundError('User not found')
+    if (viewer.role !== 'admin') throw new ForbiddenError('System administrator access required')
+    const [row] = await this.db.select({ role: user.role }).from(user).where(eq(user.id, userId))
+    if (!row) throw new NotFoundError('User not found')
+    const role = row.role ?? 'user'
     if (role === 'admin') throw new ForbiddenError('The system administrator changes their own account in Settings → Account')
     return { role }
   }
@@ -235,12 +244,14 @@ export class AccountService {
     return this.auth.api.signInUsername({ body: { username, password }, asResponse: true })
   }
 
-  private async findUsableInvite(token: string) {
-    const [row] = await this.db
+  private async findUsableInvite(token: string, tx?: Transaction) {
+    const db = tx ?? this.db
+    const [row] = await db
       .select()
       .from(invites)
-      .where(and(eq(invites.tokenHash, hashToken(token)), isNull(invites.usedAt), gt(invites.expiresAt, new Date())))
+      .where(and(eq(invites.tokenHash, hashToken(token)), isNull(invites.usedAt), gt(invites.expiresAt, sql`clock_timestamp()`)))
     if (!row) throw new GoneError('This invite link is invalid, expired, or already used')
+    await checkIssuer(db, row.createdBy, row.role, false, !!tx)
     return row
   }
 

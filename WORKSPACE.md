@@ -1,8 +1,10 @@
 # LaTeX Workspace
 
-This distribution is a modified version of [ColTex v0.0.6](https://github.com/coltexeditor/coltex/tree/15c85de82da08d469a812383c477a7d08400d23c), modified through 2026-12-23. The application and our changes are offered under the GNU Affero General Public License version 3 only. The original [license](coltex/LICENSE) and [attributions](coltex/NOTICE) are included. Third-party assets retain their respective licenses. LaTeX Workspace is independently maintained.
+This distribution is a modified version of [ColTex v0.0.6](https://github.com/coltexeditor/coltex/tree/15c85de82da08d469a812383c477a7d08400d23c), modified through 2026-12-31. The application and our changes are offered under the GNU Affero General Public License version 3 only. The original [license](coltex/LICENSE) and [attributions](coltex/NOTICE) are included. Third-party assets retain their respective licenses. LaTeX Workspace is independently maintained.
 
 ## What changed
+
+- 2026-12-31 · Migration 0046 adds two tables for site-owner allocations on accounts and one-time invitations. Team managers can issue regular-member links within a lifetime limit. They cannot administer accounts. Team members receive no project permissions, AI, or further delegation. Registration opens a replayable bilingual guide. The writing interface is for local prompt preparation only. Generation and cloud activation are locked server-side awaiting verified grant-only capacity.
 
 - The 2026-12-23 editable versions migration (0045) groups independently owned draft trees. Each has its own collaboration sessions, builds, membership, history and review editions. New drafts start private. The editor rail and library switch versions without restoring over a live draft.
 - New application identity, authentication screens, library, per-user layout and bilingual author and review interfaces.

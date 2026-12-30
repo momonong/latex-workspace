@@ -253,8 +253,8 @@ export function ShareDialog({
           </DialogTitle>
           {!canManage && <DialogDescription>{t('Only the owner can invite people or change access.')}</DialogDescription>}
           {canManage && <DialogDescription>
-            {zh ? '請在搜尋結果選取已註冊的帳號或群組，設定權限後按「＋」。共同編輯草稿需要帳號。' :
-              'Select an account or group from the search results, choose a role and press +. Editing the draft requires an account.'}
+            {zh ? '已有帳號？輸入完整使用者名稱或搜尋群組，選取對象及權限後按「＋」。' :
+              'For an existing account, enter the exact username or find a group. Select a result, choose a role and press +.'}
           </DialogDescription>}
         </DialogHeader>
 
@@ -274,7 +274,7 @@ export function ShareDialog({
                   }}
                   exclude={exclude}
                   groups={myGroups}
-                  placeholder={zh ? '使用者名稱、顯示名稱或電子郵件' : 'Username, display name or email'}
+                  placeholder={zh ? '完整使用者名稱或群組名稱' : 'Exact username or group name'}
                 />
               </div>
               <RoleSelect value={role} onChange={setRole} />
