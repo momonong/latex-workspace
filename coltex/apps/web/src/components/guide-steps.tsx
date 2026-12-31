@@ -101,16 +101,17 @@ export function guideSteps(zh: boolean): GuideStep[] {
     },
     {
       topic: say('AI 寫作', 'AI writing'), icon: PenLine,
-      title: say('整理寫作指令與選文', 'Prepare a prompt and passage'),
-      instruction: say('選一小段文字，開啟「AI 寫作」，選範本或貼上整理好的指令。專案開啟雲端寫作後，有 AI 權限的擁有者和編輯者各自使用個人額度。贈額暫不可用時仍可複製指令。',
-        'Select a passage, open AI writing, then choose a template or paste a prompt. Once the owner enables cloud writing, authorized owners and editors use their own allowances. You can copy prompts even when the grant is unavailable.'),
+      title: say('用自己的 AI 或內建 GPT', 'Use your own AI or built-in GPT'),
+      instruction: say('開啟「AI 寫作」→「連接我的 AI」，依指示連接 Codex 或 Claude Code，選擇草稿、權限與期限。回到草稿複製任務，貼到自己的工具。已開通內建 GPT 也可以選文後直接請它修改。',
+        'Choose AI writing → Connect my AI. Set up Codex or Claude Code and choose drafts, permissions and duration. Copy a task from the draft to your tool. If enabled, built-in GPT can also suggest edits to selected text.'),
       examples: [
+        [say('只改副本', 'Edit a copy'), say('只勾選這一稿，選「只改新副本」。要套用會議範本，再勾選範本權限。', 'Choose this draft and Edit new copies only. For conference conversion, also allow templates.')],
         [say('指令範例', 'Prompt'), say('精簡英文，保留數據與 LaTeX 指令。\nWe made a measurement of the shadows at noon.',
           'Make this sentence concise. Keep all data and LaTeX commands.\nWe made a measurement of the shadows at noon.')],
         [say('範例差異', 'Sample diff'), <p>We <del>made a measurement of</del> <ins className="font-medium text-(--lw-deep)">measured</ins> the shadows at noon.</p>],
       ],
-      tip: say('移除敏感資料，確認這次願意提供給 OpenAI 的指令與片段，勾選同意再按「產生建議」。採用前先比對差異，核對數字與引用。',
-        'Remove sensitive details. Check the instructions and excerpt to share with OpenAI, give consent and select Generate. Review the changes, numbers and citations before applying.'),
+      tip: say('外部工具可能將授權內容傳給供應商。先確認資料適合分享，完成後可在「設定」撤銷。內建 GPT 只會傳送你確認的指令與片段。',
+        'Your tool may send authorized content to its provider. Check what you can share and revoke access in Settings when finished. Built-in GPT sends only the prompt and excerpt you confirm.'),
     },
     {
       topic: say('送審與訪客', 'Review copies'), icon: BookOpenText,

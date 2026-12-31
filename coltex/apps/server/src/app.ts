@@ -18,6 +18,7 @@ import type { Deps } from './deps.ts'
 import { HttpError } from './errors.ts'
 import { securityHeaders } from './security-headers.ts'
 import { workspaceRoutes } from './workspace/routes.ts'
+import { agentRoutes } from './agent/oauth.ts'
 import { accountRoutes } from './routes/accounts.ts'
 import { adminRoutes } from './routes/admin.ts'
 import { signInRoutes } from './routes/sign-ins.ts'
@@ -63,7 +64,7 @@ export async function buildApp(
       return reply.code(400).send({ error: first?.message ?? err.message, issues: err.validation })
     }
     if (err.statusCode && err.statusCode < 500) return reply.code(err.statusCode).send({ error: err.message })
-    app.log.error(err)
+    if (_req.routeOptions.logLevel !== 'silent') app.log.error(err)
     return reply.code(500).send({ error: 'Internal server error' })
   })
 
@@ -81,6 +82,8 @@ export async function buildApp(
   })
 
   await registerAuth(app, deps.auth, deps.signIns)
+  // OAuth authorization URLs carry per-request state. Keep them out of access logs.
+  await app.register(agentRoutes, { ...deps, logLevel: 'silent' })
 
   await app.register(
     async api => {

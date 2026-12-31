@@ -5,7 +5,7 @@ import { Crown, Ellipsis, Link2, Plus, UserMinus, UserPlus, Users } from 'lucide
 import { toast } from 'sonner'
 import type { ProjectGroupShare, ProjectMember, ProjectRole, ShareRole } from '@coltex/shared'
 import { copyText } from '../lib/clipboard.ts'
-import { api } from '../lib/api.ts'
+import { api, request } from '../lib/api.ts'
 import { getLocale, inSentence, plural, t, tk } from '../lib/i18n.ts'
 import { confirmDialog } from './confirm.tsx'
 import { Badge } from './ui/badge.tsx'
@@ -13,6 +13,7 @@ import { Button } from './ui/button.tsx'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog.tsx'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu.tsx'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select.tsx'
+import { Switch } from './ui/switch.tsx'
 import { PersonPicker, type Picked, type PickedGroup } from './person-picker.tsx'
 import { UserAvatar } from './user-avatar.tsx'
 
@@ -286,6 +287,7 @@ export function ShareDialog({
           )}
           {groupList}
           {memberList}
+          {open && canManage && <EditorAgentAccess key={projectId} projectId={projectId} />}
           <Button type="button" variant="outline" onClick={async () => {
             const url = window.location.origin + '/#/proof/' + projectId
             if (await copyText(url)) toast.success(zh ? '已複製審閱連結' : 'Review link copied')
@@ -309,5 +311,70 @@ export function ShareDialog({
         </div>
       </DialogContent>
     </Dialog>
+  )
+}
+
+function EditorAgentAccess({ projectId }: { projectId: string }) {
+  const zh = getLocale() === 'zh-TW'
+  const url = '/api/projects/' + encodeURIComponent(projectId) + '/agent-access'
+  const [editors, setEditors] = useState<boolean>()
+  const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const [refresh, setRefresh] = useState(0)
+  const label = zh ? '允許編輯者連接自己的 AI' : 'Let editors connect their own AI'
+
+  useEffect(() => {
+    let live = true
+    setFailed(false)
+    request<{ editors: boolean }>(url, { cache: 'no-store', redirect: 'error' }).then(
+      data => { if (live) setEditors(data.editors) },
+      () => { if (live) setFailed(true) },
+    )
+    return () => { live = false }
+  }, [url, refresh])
+
+  async function update(next: boolean) {
+    if (next && !await confirmDialog({
+      title: zh ? '允許編輯者授權 AI？' : 'Allow editors to authorize AI?',
+      description: zh ?
+        '所有編輯者都能授權自己的工具讀取或修改這份草稿，內容與討論可能傳到外部供應商。' :
+        'All editors can let their tools read or change this draft. Content and discussions may reach external providers.',
+      confirmLabel: zh ? '允許' : 'Allow',
+    })) return
+    setSaving(true)
+    setSaved(false)
+    try {
+      const result = await request<{ editors: boolean }>(url, {
+        method: 'PUT', redirect: 'error', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ editors: next }),
+      })
+      setEditors(result.editors)
+      setSaved(true)
+    } catch {
+      setEditors(undefined)
+      setFailed(true)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="flex items-center justify-between gap-4 border-t pt-3 text-sm">
+      <div className="space-y-1">
+        <p className="font-medium">{label}</p>
+        <p className="text-muted-foreground">{zh ?
+          '僅適用於這份草稿。編輯者可讓外部 AI 讀取或修改內容。' :
+          'For this draft only. Editors can let external AI tools read or change content.'}</p>
+        {saved && <p role="status" className="mt-1 text-xs font-medium">{editors ?
+          (zh ? '已允許編輯者連線' : 'Editor access enabled') :
+          (zh ? '已關閉並撤銷編輯者對此稿的連線權限' : 'Editor access to this draft revoked')}</p>}
+        {failed && <p role="alert">{zh ? '無法確認目前的權限。' : 'Could not verify current access.'}</p>}
+      </div>
+      {failed ? <Button variant="outline" className="max-sm:h-11" onClick={() => setRefresh(n => n + 1)}>
+        {zh ? '重新讀取' : 'Reload'}
+      </Button> : editors === undefined ? <span role="status" className="shrink-0">{zh ? '讀取中…' : 'Loading…'}</span> :
+        <Switch checked={editors} aria-label={label} disabled={saving} onCheckedChange={update} />}
+    </div>
   )
 }

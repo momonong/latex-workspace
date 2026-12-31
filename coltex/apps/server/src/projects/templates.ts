@@ -114,8 +114,9 @@ export class TemplateService {
     )
   }
 
-  async list(viewer: Viewer): Promise<TemplateInfo[]> {
-    const builtins = (await this.loadBuiltins()).map(
+  /** This catalogue is independent of users, shared projects and the database. */
+  async listBuiltins(): Promise<TemplateInfo[]> {
+    return (await this.loadBuiltins()).map(
       (b): TemplateInfo => ({
         id: b.id,
         kind: 'builtin',
@@ -132,6 +133,10 @@ export class TemplateService {
         templateOnly: false,
       }),
     )
+  }
+
+  async list(viewer: Viewer): Promise<TemplateInfo[]> {
+    const builtins = await this.listBuiltins()
     const rows = await this.db
       .select({ template: projectTemplates, ownerId: projects.ownerId, templateOnly: projects.templateOnly, publisher: user.name, publisherRole: user.role })
       .from(projectTemplates)
@@ -178,15 +183,20 @@ export class TemplateService {
     return [...builtins, ...shared]
   }
 
+  /** Never fall back to a project, even for an unknown or private template id. */
+  async builtinContents(templateId: string): Promise<(ProjectContent & { engine: EngineSetting }) | undefined> {
+    const builtin = (await this.loadBuiltins()).find(b => b.id === templateId)
+    if (!builtin) return undefined
+    const tree = await walk(builtin.dir)
+    const files = new Map<string, Buffer>()
+    for (const f of tree.files) files.set(f, await fs.readFile(path.join(builtin.dir, f)))
+    return { files, folders: tree.folders, rootFile: builtin.rootFile, engine: builtin.engine }
+  }
+
   /** The files, main document and compiler of a new project made from a template. */
   async contents(templateId: string, viewer: Viewer): Promise<ProjectContent & { engine: EngineSetting; spellCheckLanguage?: string }> {
-    const builtin = (await this.loadBuiltins()).find(b => b.id === templateId)
-    if (builtin) {
-      const tree = await walk(builtin.dir)
-      const files = new Map<string, Buffer>()
-      for (const f of tree.files) files.set(f, await fs.readFile(path.join(builtin.dir, f)))
-      return { files, folders: tree.folders, rootFile: builtin.rootFile, engine: builtin.engine }
-    }
+    const builtin = await this.builtinContents(templateId)
+    if (builtin) return builtin
     const [row] = await this.db
       .select({ project: projects })
       .from(projectTemplates)

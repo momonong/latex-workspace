@@ -35,6 +35,8 @@ const AdminSignInsPage = lazy(() => import('@/pages/admin/sign-ins').then(m => (
 const AdminUsersPage = lazy(() => import('@/pages/admin/users').then(m => ({ default: m.AdminUsersPage })))
 const AccountSettingsPage = lazy(() => import('@/pages/settings/account').then(m => ({ default: m.AccountSettingsPage })))
 const AppearanceSettingsPage = lazy(() => import('@/pages/settings/appearance').then(m => ({ default: m.AppearanceSettingsPage })))
+const AgentSettingsPage = lazy(() => import('@/pages/settings/agent-settings'))
+const AgentConsentPage = lazy(() => import('@/pages/settings/agent-consent'))
 const GroupsSettingsPage = lazy(() => import('@/pages/settings/groups').then(m => ({ default: m.GroupsSettingsPage })))
 
 function Loading() {
@@ -64,6 +66,7 @@ function consolePage(route: string, user: SessionUser): ReactNode {
 
 function settingsPage(route: string, user: SessionUser): ReactNode {
   if (route === '/settings/appearance') return <AppearanceSettingsPage />
+  if (route === '/settings/connect-ai') return <AgentSettingsPage key={user.id} />
   if (route === '/settings/groups') return <GroupsSettingsPage user={user} />
   if (user.role === 'admin' || user.role === 'manager') {
     if (route === '/admin/invites') return <AdminInvitesPage user={user} />
@@ -135,10 +138,11 @@ function AccountRoutes({route}:{route:string}) {
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized)
   }, [session])
 
+  const agentRequest = route.match(/^\/connect-ai\/([\w-]+)$/)
   // Only successful account creation starts the tour. Existing sessions and guest links bypass it.
   const signedIn = (registered = false) => {
     setGuideOpen(registered)
-    if (!/^\/(?:project|proof)\//.test(route)) navigate('/')
+    if (!agentRequest && route !== '/settings/connect-ai' && !/^\/(?:project|proof)\//.test(route)) navigate('/')
     void session.refetch()
   }
 
@@ -162,6 +166,12 @@ function AccountRoutes({route}:{route:string}) {
   const user = session.data?.user
   if (invite && !user) return <AcceptInvitePage token={invite[1]!} onDone={() => signedIn(true)} />
   if (!user) return <LoginPage onSignedIn={() => signedIn()} />
+
+  if (agentRequest) {
+    return <Suspense fallback={<Loading />}>
+      <AgentConsentPage key={user.id + ':' + route} requestId={agentRequest[1]!} user={user} />
+    </Suspense>
+  }
 
   const withGuide = (children: ReactNode) => (
     <WorkspaceGuide open={guideOpen} onOpenChange={setGuideOpen}>{children}</WorkspaceGuide>
