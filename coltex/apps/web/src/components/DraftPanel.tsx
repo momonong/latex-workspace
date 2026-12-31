@@ -1,6 +1,6 @@
 // LaTeX Workspace · 2026-12-23 · Switch between independent, editable versions.
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
-import { Check, ExternalLink, Pencil, Plus, X } from 'lucide-react'
+import { Check, Columns2, ExternalLink, Pencil, Plus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import type { ProjectMeta, ProjectSummary } from '@coltex/shared'
 import { api, ApiError } from '../lib/api.ts'
@@ -19,9 +19,10 @@ type Props = {
   compact: boolean
   onClose: () => void
   onRenamed: (project: ProjectMeta) => void
+  onCompare: (versions: ProjectSummary[]) => void
 }
 
-export function DraftPanel({ project, owner, blocked, compact, onClose, onRenamed }: Props) {
+export function DraftPanel({ project, owner, blocked, compact, onClose, onRenamed, onCompare }: Props) {
   const zh = getLocale() === 'zh-TW'
   const [versions, setVersions] = useState<ProjectSummary[]>()
   const [reload, setReload] = useState(0)
@@ -143,6 +144,12 @@ export function DraftPanel({ project, owner, blocked, compact, onClose, onRename
                 </div>
               </form>
             )}
+            {!form && versions.length > 1 && versions.some(v => v.id === project.id && !v.archived && !v.trashed) && (
+              <Button className="mb-3 w-full max-md:h-11" variant="secondary" disabled={!!blocked}
+                onClick={() => onCompare(versions)}>
+                <Columns2 />{zh ? '比較版本' : 'Compare versions'}
+              </Button>
+            )}
             <ul className="space-y-1">
               {versions.map(v => {
                 const active = v.id === project.id
@@ -174,7 +181,7 @@ export function DraftPanel({ project, owner, blocked, compact, onClose, onRename
             </ul>
             {!form && <p className="mt-4 border-t px-1 pt-3 text-xs leading-relaxed text-muted-foreground">
               {versions.length > 1
-                ? zh ? '各版可分別編輯、編譯與分享。另開分頁即可並排比較。' : 'Edit, compile and share each version separately. Open another tab to compare.'
+                ? zh ? '比較段落、PDF 和引用。採用段落只會更新目前版本。' : 'Compare text, PDFs and citations. Apply changes to the current version only.'
                 : owner ? zh ? '從目前內容建立另一版，分開編輯與編譯，原版會保留。' : 'Start another version from this one. Each keeps its own edits and PDF.'
                 : zh ? '只有擁有者能新增版本。這裡只會列出你能編輯的版本。' : 'Only the owner can create versions. You will see versions you can edit.'}
             </p>}

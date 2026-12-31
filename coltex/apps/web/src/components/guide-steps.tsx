@@ -76,8 +76,8 @@ export function guideSteps(zh: boolean): GuideStep[] {
     {
       topic: say('版本與還原', 'Versions & history'), icon: Layers,
       title: say('保留兩種寫法，分開比較', 'Compare two working drafts'),
-      instruction: say('擁有者可以從「版本」按「新增版本」，複製目前的檔案與編譯設定。兩版能各自編輯、編譯，也能另開分頁比較。',
-        'Owners can choose Versions → New version to copy the files and compiler settings. Edit and compile each draft independently. Open another tab to compare them.'),
+      instruction: say('在「版本」按「新增版本」保留不同寫法。開啟想更新的版本，按「比較版本」並排核對段落、PDF 和引用。擁有者可逐段預覽後採用，來源稿會保留。',
+        'Keep alternatives with Versions → New version. Open the version to update and choose Compare versions for text, PDFs and citations. Owners can preview and adopt individual paragraphs without changing the source.'),
       examples: [
         [say('原版', 'Original'), say('完整報告 · 含觀察方法、結果和附錄。', 'Full report with methods, results and an appendix.')],
         [say('精簡版', 'Short version'), say('課堂摘要 · 只保留結果與圖表。原版仍有附錄。', 'Class summary with results and figures. The original keeps its appendix.')],

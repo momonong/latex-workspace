@@ -4,6 +4,8 @@ This distribution is a modified version of [ColTex v0.0.6](https://github.com/co
 
 ## What changed
 
+- 2027-01-01 · Compare two or three working drafts from one project, including paragraphs, compiled PDFs and bibliography checks. Editors need access to each selected draft. Owners can adopt one eligible passage after preview. The server reconstructs the patch, checks the history checkpoint and both live files, and preserves the source. No migration or AI connection is required.
+
 - 2027-01-01 · Migration 0048 adds a separate OAuth-protected MCP endpoint with explicit draft grants, revocation, per-user limits and owner-reviewed suggestions. It reuses the live editor, compilation queue, history and template converter. Personal clients handle their own model subscriptions. The upstream MCP and provider integrations remain disabled. See the [connection guide](docs/agent-connections.md) in the repository.
 
 - 2026-12-31 · Migration 0047 adds per-project owner consent and a durable ledger for optional writing assistance. Only an authorized owner or editor can send an explicitly confirmed prompt and excerpt. A separate restricted OpenAI Responses relay requires a time-limited free-only account check. Without it, requests are denied. The editor never uploads project files automatically. The bilingual, responsive onboarding dialog now supports a larger reading area. See [operator checks](deploy/cjscope/writing/README.md).

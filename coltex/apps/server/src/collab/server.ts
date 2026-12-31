@@ -8,6 +8,7 @@ import { checkSuggestionUpdate } from '@coltex/review'
 import type { ProjectRole } from '@coltex/shared'
 import type { Auth } from '../auth/auth.ts'
 import type { ProjectService } from '../projects/service.ts'
+import { BadRequestError, NotFoundError } from '../errors.ts'
 import { isTextPath } from '../storage/paths.ts'
 import type { ProjectStore } from '../storage/types.ts'
 import type { DocService } from './docs.ts'
@@ -18,6 +19,18 @@ export const COLLAB_PATH = '/api/collab'
 export const TEXT_KEY = 'content'
 /** Per-project document for presence and change notifications; never persisted. */
 export const PROJECT_DOC = '~project'
+
+type SourceGuard = { projectId: string; expected: string }
+
+async function matchesFile(store: ProjectStore, projectId: string, path: string, expected: string) {
+  try {
+    return (await store.readFile(projectId, path)).equals(Buffer.from(expected))
+  } catch (err) {
+    // Concurrent deletion, rename or move to a folder.
+    if (err instanceof NotFoundError || err instanceof BadRequestError) return false
+    throw err
+  }
+}
 
 type Context = { userId: string; name: string; role: ProjectRole; projectId: string; docId: string }
 
@@ -44,7 +57,7 @@ function parseName(documentName: string): { projectId: string; docId: string } |
 export interface CollabHooks {
   patchProse?(projectId: string, docId: string, userId: string, expected: string, at: number, end: number, replacement: string): Promise<boolean>
   /** Apply one checked edit at a specific path. Revalidate the delegated grant inside the project lock. */
-  patchAgentText?(projectId: string, path: string, userId: string, expected: string, at: number, end: number, replacement: string, recheck: () => Promise<void>): Promise<boolean>
+  patchAgentText?(projectId: string, path: string, userId: string, expected: string, at: number, end: number, replacement: string, recheck: () => Promise<void>, source?: SourceGuard): Promise<boolean>
   /** Write every open document of the project to disk now (before compile/export). */
   flushProject(projectId: string): Promise<void>
   /**
@@ -291,16 +304,16 @@ export class CollabServer implements CollabHooks {
     await connection.disconnect()
   }
 
-  async patchAgentText(projectId: string, path: string, userId: string, expected: string, at: number, end: number, replacement: string, recheck: () => Promise<void>) {
+  async patchAgentText(projectId: string, path: string, userId: string, expected: string, at: number, end: number, replacement: string, recheck: () => Promise<void>, source?: SourceGuard) {
     const { docs, store } = this.opts
     // Resolve only an existing file, never an empty document left by a concurrent move.
     const docId = await this.withLock(projectId, async () => {
-      if (!(await store.readFile(projectId, path)).equals(Buffer.from(expected))) return
+      if (!(await matchesFile(store, projectId, path, expected))) return
       await recheck()
       return docs.resolve(projectId, path)
     })
     if (!docId) return false
-    return this.patchText(projectId, docId, userId, path, expected, at, end, replacement, recheck)
+    return this.patchText(projectId, docId, userId, path, expected, at, end, replacement, recheck, source)
   }
 
   async patchProse(projectId: string, docId: string, userId: string, expected: string, at: number, end: number, replacement: string) {
@@ -309,18 +322,33 @@ export class CollabServer implements CollabHooks {
     return this.patchText(projectId, docId, userId, row.path, expected, at, end, replacement)
   }
 
+  // Acquire both locks in a stable order, even if two tabs adopt in opposite directions.
+  private patchLocks<T>(target: string, source: SourceGuard | undefined, fn: () => Promise<T>): Promise<T> {
+    if (!source) return this.withLock(target, fn)
+    if (source.projectId === target) throw new Error('Cannot adopt from the target draft')
+    const [first, second] = [target, source.projectId].sort()
+    return this.withLock(first, () => this.withLock(second, fn))
+  }
+
   // Open outside the project lock: Hocuspocus may flush on disconnect.
-  private async patchText(projectId: string, docId: string, userId: string, path: string, expected: string, at: number, end: number, replacement: string, recheck?: () => Promise<void>) {
+  private async patchText(projectId: string, docId: string, userId: string, path: string, expected: string, at: number, end: number, replacement: string, recheck?: () => Promise<void>, source?: SourceGuard) {
     const { docs, store, projects } = this.opts
     const connection = await this.hocuspocus.openDirectConnection(`${projectId}/${docId}`, { userId } as Context)
     try {
-      return await this.withLock(projectId, async () => {
+      return await this.patchLocks(projectId, source, async () => {
         const file = await docs.get(docId)
         if (!file || file.projectId !== projectId || file.path !== path) return false
-        const bytes = await store.readFile(projectId, file.path)
-        if (!bytes.equals(Buffer.from(expected))) return false
-        await projects.requireAccess(projectId, userId, recheck ? 'editor' : 'owner')
+        if (!(await matchesFile(store, projectId, file.path, expected))) return false
+        await projects.requireAccess(projectId, userId, recheck && !source ? 'editor' : 'owner')
+        if (source && !(await matchesFile(store, source.projectId, path, source.expected))) return false
+        const sourceDoc = source && (await docs.list(source.projectId)).find(d => d.path === path)
         if (recheck) await recheck()
+        // Yjs edits can arrive while persistence is locked. Inspect the live source and
+        // target together in the same event-loop turn as the transaction.
+        if (source && sourceDoc) {
+          const live = this.hocuspocus.documents.get(`${source.projectId}/${sourceDoc.id}`)
+          if (live && live.getText(TEXT_KEY).toString() !== source.expected) return false
+        }
         const doc = connection.document!
         const text = doc.getText(TEXT_KEY)
         // Compare and mutate synchronously. Never replace the document with a stale disk copy.
