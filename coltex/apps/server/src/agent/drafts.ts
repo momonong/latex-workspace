@@ -25,7 +25,7 @@ async function created(ctx: Context, project: ProjectMeta, kind: 'copy' | 'creat
 
 // Like the editor's copy action, flush and read under the source lock. Never
 // nest locks, even when two callers compare the same drafts in opposite order.
-async function snapshot(ctx: Context, id: string, path?: string, version?: string) {
+export async function snapshot(ctx: Pick<Context, 'deps' | 'resolve'>, id: string, path?: string, version?: string) {
   const { collab, store } = ctx.deps
   return collab.mutate(id, async () => {
     const project = await ctx.resolve(id)

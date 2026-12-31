@@ -58,6 +58,7 @@ import { PING_TIMEOUT_MS, openPdfWindow, pdfChannel, type EditorMessage, type Pd
 import { ChatPanel } from './ChatPanel.tsx'
 import { WritingAssistant } from './WritingAssistant.tsx'
 import { DraftPanel } from './DraftPanel.tsx'
+import { DesktopTasks } from './DesktopTasks.tsx'
 import { CompareDrafts } from './CompareDrafts.tsx'
 import { versionKey, versionTitle } from './drafts.ts'
 import { EditorToolbar } from './EditorToolbar.tsx'
@@ -140,7 +141,22 @@ export function EditorPage({ projectId, user }: { projectId: string; user: Sessi
   const guide = useGuide()
   const [sharing, setSharing] = useState(false)
   const [writingOpen, setWritingOpen] = useState(false)
-  const [comparison, setComparison] = useState<{ target: string; versions: ProjectSummary[] }>()
+  const [taskView, setTaskView] = useState<'new' | 'history'>()
+  useEffect(() => setTaskView(undefined), [projectId])
+  const [comparison, setComparison] = useState<{ target: string; versions: ProjectSummary[]; ids?: string[]; path?: string }>()
+  async function compareTasks(ids: string[], path: string) {
+    try {
+      const items = await api.listProjects()
+      const group = items.find(p => p.id === projectId)?.draft?.group
+      const versions = items.filter(p => group && p.draft?.group === group && p.ownerId === user.id &&
+        !p.trashed && !p.archived && p.role === 'owner' && (p.id === projectId || ids.includes(p.id)))
+      if (!ids.length || versions.length !== ids.length + 1) throw new Error('Unavailable')
+      setTaskView(undefined)
+      setComparison({ target: projectId, versions, ids, path })
+    } catch {
+      toast.error(zh ? '無法讀取版本，請確認仍有權限並重新整理。' : 'Check your access and refresh the draft list.')
+    }
+  }
   useEffect(() => setComparison(undefined), [projectId])
   const [wordCountOpen, setWordCountOpen] = useState(false)
   const [files, setFiles] = useState<FileEntry[]>([])
@@ -663,6 +679,13 @@ export function EditorPage({ projectId, user }: { projectId: string; user: Sessi
       const [path, query] = window.location.hash.split('?')
       if (path !== `#/project/${projectId}`) return
       const params = new URLSearchParams(query)
+      if (params.has('desktop')) {
+        window.history.replaceState(null, '', path)
+        setWritingOpen(false)
+        setComparison(undefined)
+        setTaskView('history')
+        return
+      }
       if (!params.has('chat') && !params.has('versions')) return
       window.history.replaceState(null, '', path)
       setSide(params.has('chat') ? 'chat' : 'versions')
@@ -675,12 +698,13 @@ export function EditorPage({ projectId, user }: { projectId: string; user: Sessi
   useEffect(() => {
     if (chatOpen) void api.notificationsSeen(projectId).catch(() => {})
     setOnScreen(n => {
+      if (taskView && n.project?.id === projectId && n.kind === 'desktop_result') return true
       if (!chatOpen || n.project?.id !== projectId || n.source !== 'chat') return false
       void api.notificationsSeen(projectId).catch(() => {})
       return true
     })
     return () => setOnScreen(null)
-  }, [chatOpen, projectId])
+  }, [chatOpen, projectId, taskView])
 
   const editorPrefs = useEditorSettings()
   const editorBody = (
@@ -1213,10 +1237,14 @@ export function EditorPage({ projectId, user }: { projectId: string; user: Sessi
       {canEdit && project?.id === projectId && (
         <WritingAssistant key={projectId} projectId={projectId} open={writingOpen} onOpenChange={setWritingOpen}
           editor={shared && layout !== 'pdf' ? editorHandle : null} docId={doc?.docId} latex={latexDoc}
-          synced={!switchBlock} />
+          onDesktop={role === 'owner' ? () => setTaskView('new') : undefined} synced={!switchBlock} />
       )}
+      {role === 'owner' && project?.id === projectId && taskView &&
+        <DesktopTasks key={projectId} projectId={projectId} userId={user.id} paths={files.map(f => f.path)}
+          initialPath={doc?.path ?? project.rootFile} initialTab={taskView} blocked={switchBlock}
+          onClose={() => setTaskView(undefined)} onCompare={compareTasks} />}
       {canEdit && project?.id === projectId && comparison?.target === projectId &&
-        <CompareDrafts current={projectId} versions={comparison.versions} blocked={switchBlock} onClose={() => setComparison(undefined)} />}
+        <CompareDrafts initialPath={comparison.path} initialIds={comparison.ids} current={projectId} versions={comparison.versions} blocked={switchBlock} onClose={() => setComparison(undefined)} />}
       <LinkedFileDialog
         projectId={projectId}
         dir={linkDir}

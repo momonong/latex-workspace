@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Copy, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
+import { DesktopDevices } from '@/components/DesktopDevices'
 import { confirmDialog } from '@/components/confirm'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -193,6 +194,7 @@ export default function AgentSettingsPage() {
   const zh = getLocale() === 'zh-TW'
   return (
     <div className="grid grid-cols-1 gap-6 text-sm">
+      <DesktopDevices />
       <Setup />
       <Connections />
       <AgentSuggestions />

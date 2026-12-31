@@ -169,6 +169,10 @@ export class NotificationService {
     await this.create(admins.map(a => ({ userId: a.id, projectId: null, actorId: lockedUserId, kind: 'account_locked' as const, excerpt: '' })))
   }
 
+  async desktopResult(userId: string, projectId: string): Promise<void> {
+    await this.create([{ userId, projectId, actorId: userId, kind: 'desktop_result', excerpt: '' }])
+  }
+
   private emit(userId: string, event: NotificationEvent): void {
     for (const listener of this.listeners.get(userId) ?? []) listener(event)
   }

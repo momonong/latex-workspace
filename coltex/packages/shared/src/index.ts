@@ -685,7 +685,7 @@ export function mentionedIds(content: string): string[] {
  * reset-2fa`), and for the system administrator `account_locked` (the actor's account was locked
  * after failed sign-ins).
  */
-export const NotificationKind = z.enum(['mention', 'reply', 'added', 'owner', 'password_reset', 'two_factor_reset', 'account_locked', 'group_invite'])
+export const NotificationKind = z.enum(['mention', 'reply', 'added', 'owner', 'password_reset', 'two_factor_reset', 'account_locked', 'group_invite', 'desktop_result'])
 export type NotificationKind = z.infer<typeof NotificationKind>
 
 export const Notification = z.object({

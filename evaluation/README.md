@@ -218,3 +218,11 @@ LW_FRESH_LAB=yes node evaluation/agent-connections.cjs
 ```
 
 驗收範圍包括 SDK 握手及清單、Codex CLI 授權、共用開關、任務複製和鍵盤啟動時的同機預填網址、未授權拒絕、原稿保留、分版、套用內建與已授權專案範本、編譯和 PDF 文字核對、雙向定位、私人下載、建議套用與撤銷。此腳本攔截外部程式連結，不啟動桌面程式。Claude Code CLI 的獨立補驗另記於功能文件。詳見[功能與限制](../docs/agent-connections.md)。
+
+### 桌面任務與行動版
+
+沿用新的空白本機 Compose 實驗站、`guest.yml`、新建的私有 `LW_LAB`、`CHROME_PATH` 與 `COLTEX_URL=http://127.0.0.1:23690`，以遷移 0049 和目前的網頁建置執行。需要 Node.js 22 以上、Playwright、Codex CLI 和 `LW_CLAUDE` 指向官方 Claude Code 執行檔。請先核對下載來源。套用所在主機的重型工作規則。
+
+- `node evaluation/desktop-providers.cjs` 用獨立的暫存目錄和固定合成片語檢查兩套 CLI 的回應格式，回環模型端在 `desktop-cli.cjs`。
+- `LW_FRESH_LAB=yes node evaluation/desktop-tasks.cjs` 僅能在尚未初始化的本機測試站執行。透過觸控瀏覽器配對、送出、取消、兩個工具回環並行、實際編譯、站內通知、檢查選取檔案與逐段採用、撤銷及鍵盤關閉。私密暫存目錄內有測試配對資料，不得公開。
+- `LW_ONE_CODEX_TASK=yes` 會改成送一件合成文字給真實訂閱。只在帳戶所有人另行授權、已確認自動加值關閉、接受消耗方案用量並核實執行環境後才設定。結果不明時先查新版本及任務狀態，不重送。一般回歸測試請保持未設定。

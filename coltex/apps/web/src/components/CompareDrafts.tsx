@@ -73,16 +73,16 @@ function reasonText(reason: Passage['reason'], zh: boolean) {
   }
 }
 
-type Props = { current: string; versions: ProjectSummary[]; blocked?: string; onClose: () => void }
-export function CompareDrafts({ current, versions, blocked, onClose }: Props) {
+type Props = { initialPath?: string; initialIds?: string[]; current: string; versions: ProjectSummary[]; blocked?: string; onClose: () => void }
+export function CompareDrafts({ initialPath, initialIds, current, versions, blocked, onClose }: Props) {
   const zh = getLocale() === 'zh-TW'
   const target = versions.find(v => v.id === current)!
   const others = versions.filter(v => v.id !== current)
-  const [ids, setIds] = useState(() => [others[0]!.id])
+  const [ids, setIds] = useState(() => initialIds ?? [others[0]!.id])
   const [revision, setRevision] = useState(0)
   const [busy, setBusy] = useState(false)
   const [mode, setMode] = useState('text')
-  const [path, setPath] = useState<string>()
+  const [path, setPath] = useState<string | undefined>(initialPath)
   const [notice, setNotice] = useState('')
   const drafts = useMemo(() => [target, ...ids.map(id => versions.find(v => v.id === id)!)], [target, ids, versions])
   const columns = 'grid grid-cols-1 divide-y md:divide-x md:divide-y-0 ' + (ids.length === 2 ? 'md:grid-cols-3' : 'md:grid-cols-2')

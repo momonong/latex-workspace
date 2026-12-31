@@ -344,6 +344,13 @@
       "when": 1798822800048,
       "tag": "0048_agent_connections",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1798822800049,
+      "tag": "0049_desktop_tasks",
+      "breakpoints": true
     }
   ]
 }
