@@ -207,4 +207,4 @@ export CODEX_EXE="$(command -v codex)"
 LW_FRESH_LAB=yes node evaluation/agent-connections.cjs
 ```
 
-驗收範圍包括 SDK 握手及清單、Codex CLI 授權、共用開關、任務複製、未授權拒絕、原稿保留、分版、套用內建與已授權專案範本、編譯和 PDF 文字核對、雙向定位、私人下載、建議套用與撤銷。Claude Code 頁籤只核對指令複製。詳見[功能與限制](../docs/agent-connections.md)。
+驗收範圍包括 SDK 握手及清單、Codex CLI 授權、共用開關、任務複製和鍵盤啟動時的同機預填網址、未授權拒絕、原稿保留、分版、套用內建與已授權專案範本、編譯和 PDF 文字核對、雙向定位、私人下載、建議套用與撤銷。此腳本攔截外部程式連結，不啟動桌面程式。Claude Code CLI 的獨立補驗另記於功能文件。詳見[功能與限制](../docs/agent-connections.md)。

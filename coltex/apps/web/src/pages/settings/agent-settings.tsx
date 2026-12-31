@@ -76,8 +76,8 @@ function Setup() {
         <details className="border-t pt-1">
           <summary className="cursor-pointer py-2 font-medium">{zh ? '怎麼套用會議範本？' : 'How do I use a conference template?'}</summary>
           <p className="text-muted-foreground">{zh ?
-            '自備 ZIP 可先在專案清單按「匯入」，再連線並勾選自己的原稿和範本專案。若使用內建格式，勾選原稿即可。選「只改新副本」並允許使用範本，再回到「AI 寫作」複製任務。' :
-            'Import your ZIP on the dashboard first. Authorize your original and template drafts together, or just the original for a built-in format. Choose Edit new copies only, enable templates and copy a task from AI writing.'}</p>
+            '自備 ZIP 可先在專案清單按「匯入」，再連線並勾選自己的原稿和範本專案。若使用內建格式，勾選原稿即可。選「只改新副本」並允許使用範本，再從「AI 寫作」選「套用會議範本」，開啟工具或複製任務。' :
+            'Import your ZIP on the dashboard first. Authorize your original and template drafts together, or just the original for a built-in format. Choose Edit new copies only, enable templates and choose Apply a conference template in AI writing. Open your app or copy the task.'}</p>
         </details>
       </Tabs>
     </section>

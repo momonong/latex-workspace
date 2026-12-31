@@ -50,10 +50,14 @@ const screen=async (p,n,w,h=900)=>{
   if(w===1440||n==='english'&&w===320){
     const style=await p.evaluate(()=>({font:getComputedStyle(document.body).fontFamily,margin:getComputedStyle(document.body).margin}))
     assert(style.font.includes('Geist Variable'))
-    if(n==='setup'||n==='consent'){
+    if(n==='setup'||n==='consent'||n==='task'){
       const html=await p.evaluate(()=>{
         const root=document.documentElement.cloneNode(true)
         root.querySelectorAll('input').forEach(e=>e.toggleAttribute('checked',e.checked))
+        const options=document.querySelectorAll('option')
+        root.querySelectorAll('option').forEach((e,i)=>e.toggleAttribute('selected',options[i].selected))
+        // The inert editor underneath the modal is not part of this panel's visual inspection.
+        if(root.querySelector('[role=dialog]'))root.querySelector('#root')?.remove()
         root.querySelectorAll('script,link:not([rel=stylesheet]),[nonce]').forEach(e=>e.remove())
         root.querySelectorAll('a').forEach(e=>e.setAttribute('href','#'))
         root.querySelectorAll('link[rel=stylesheet]').forEach(e=>e.setAttribute('href','.'+e.getAttribute('href')))
@@ -139,13 +143,36 @@ async function main(){
  await p.goto(root+'/#/project/'+a)
  const start=p.getByText('AI 寫作',{exact:true}).first()
  await start.click()
- await p.locator('summary').filter({hasText:'複製任務給 Codex'}).click()
+ await p.locator('summary').filter({hasText:'交給 Codex'}).click()
  await p.getByLabel('選擇任務',{exact:true}).selectOption('3')
  await btn(p,'複製任務').click()
  const prompt=await p.evaluate(()=>navigator.clipboard.readText())
  assert(prompt.includes(a)&&prompt.includes('convert_to_template')&&!prompt.includes('Title of the Paper'))
+ // Intercept at the click boundary. A browser cannot confirm OS dispatch or submission.
+ const panel=p.getByRole('dialog').locator('details').filter({hasText:'交給 Codex'})
+ assert.equal(await panel.locator('p').first().innerText(),prompt)
+ await panel.evaluate(el=>{
+   el.addEventListener('click',event=>{
+     const link=event.target.closest('a')
+     if(link){event.preventDefault();el.dataset.chosen=link.getAttribute('href')}
+   })
+ })
+ for(const [label,prefix] of [['開啟 Codex','codex://new?prompt='],['開啟 Claude Code','claude-cli://open?q=']]){
+   const link=panel.getByRole('link',{name:label,exact:true})
+   await link.focus()
+   await link.press('Enter')
+   assert.equal(await panel.getAttribute('data-chosen'),prefix+encodeURIComponent(prompt))
+ }
  await screen(p,'task',1440)
  await screen(p,'task',390)
+ await screen(p,'task',320)
+ assert(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+ await p.getByLabel('選擇任務',{exact:true}).selectOption('0')
+ const check=await panel.locator('p').first().innerText()
+ assert(check.includes(a)&&check!==prompt&&!check.includes('convert_to_template'))
+ assert.equal(await panel.getByRole('link',{name:'開啟 Codex'}).getAttribute('href'),'codex://new?prompt='+encodeURIComponent(check))
+ await btn(p,'複製任務').click()
+ assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),check)
  await p.keyboard.press('Escape')
  await p.setViewportSize({width:1440,height:940})
  say('Owner-only editor consent switch')
@@ -180,6 +207,15 @@ async function main(){
  await en.getByRole('tab',{name:'Claude Code'}).click()
  await screen(en,'english',1440)
  await screen(en,'english',320)
+ await en.setViewportSize({width:1440,height:900})
+ await en.goto(root+'/#/project/'+a)
+ await en.getByText('AI writing',{exact:true}).first().click()
+ await en.locator('summary').filter({hasText:'Use Codex'}).click()
+ await en.getByLabel('Choose a task',{exact:true}).selectOption('2')
+ const href=await en.getByRole('link',{name:'Open Claude Code'}).getAttribute('href')
+ assert(href.startsWith('claude-cli://open?q=')&&href.includes(a)&&href.includes('create_draft'))
+ await screen(en,'handoff',1440)
+ await screen(en,'handoff',320)
  await en.context().close()
  await p.bringToFront()
  await p.setViewportSize({width:1440,height:930})
