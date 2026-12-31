@@ -17,10 +17,13 @@ import {
 import { requireUser, sendWebResponse } from '../auth/fastify.ts'
 import { BadRequestError } from '../errors.ts'
 import type { Deps } from '../deps.ts'
+import { draftComparisonRoutes } from './draft-comparison.ts'
 
 const IdParams = z.object({ id: ProjectId })
 
-export const projectRoutes: FastifyPluginAsyncZod<Deps> = async (app, { projects, store, collab, aiSessions, history, notifications, templates, groups }) => {
+export const projectRoutes: FastifyPluginAsyncZod<Deps> = async (app, deps) => {
+  const { projects, store, collab, aiSessions, history, notifications, templates, groups } = deps
+  await app.register(draftComparisonRoutes, deps)
   app.get('/projects', { schema: { response: { 200: z.array(ProjectSummary) } } }, req =>
     projects.listForUser(requireUser(req).id),
   )

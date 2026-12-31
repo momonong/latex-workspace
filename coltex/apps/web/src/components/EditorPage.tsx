@@ -39,6 +39,7 @@ import {
   type LinkedFile,
   type ProjectMember,
   type ProjectMeta,
+  type ProjectSummary,
   type ProjectRole,
 } from '@coltex/shared'
 import type { Annotation, VisualOptions } from '@coltex/latex-language'
@@ -57,6 +58,7 @@ import { PING_TIMEOUT_MS, openPdfWindow, pdfChannel, type EditorMessage, type Pd
 import { ChatPanel } from './ChatPanel.tsx'
 import { WritingAssistant } from './WritingAssistant.tsx'
 import { DraftPanel } from './DraftPanel.tsx'
+import { CompareDrafts } from './CompareDrafts.tsx'
 import { versionKey, versionTitle } from './drafts.ts'
 import { EditorToolbar } from './EditorToolbar.tsx'
 import { SymbolPalette } from './SymbolPalette.tsx'
@@ -138,6 +140,8 @@ export function EditorPage({ projectId, user }: { projectId: string; user: Sessi
   const guide = useGuide()
   const [sharing, setSharing] = useState(false)
   const [writingOpen, setWritingOpen] = useState(false)
+  const [comparison, setComparison] = useState<{ target: string; versions: ProjectSummary[] }>()
+  useEffect(() => setComparison(undefined), [projectId])
   const [wordCountOpen, setWordCountOpen] = useState(false)
   const [files, setFiles] = useState<FileEntry[]>([])
   const [folders, setFolders] = useState<string[]>([])
@@ -1035,6 +1039,7 @@ export function EditorPage({ projectId, user }: { projectId: string; user: Sessi
           props: { className: undefined },
           node: (
             <DraftPanel project={project} owner={role === 'owner'} compact={compact} blocked={switchBlock}
+              onCompare={versions => setComparison({ target: projectId, versions })}
               onClose={() => setSide(compact ? null : 'files')} onRenamed={setProject} />
           ),
         }
@@ -1210,6 +1215,8 @@ export function EditorPage({ projectId, user }: { projectId: string; user: Sessi
           editor={shared && layout !== 'pdf' ? editorHandle : null} docId={doc?.docId} latex={latexDoc}
           synced={!switchBlock} />
       )}
+      {canEdit && project?.id === projectId && comparison?.target === projectId &&
+        <CompareDrafts current={projectId} versions={comparison.versions} blocked={switchBlock} onClose={() => setComparison(undefined)} />}
       <LinkedFileDialog
         projectId={projectId}
         dir={linkDir}

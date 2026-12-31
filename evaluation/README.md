@@ -193,6 +193,16 @@ node evaluation/draft-versions.cjs
 
 腳本以五個帳號檢查權限，分別在擁有者及編輯者的 Chromium 操作，切斷編輯者的協作 WebSocket，再重新連線。比較原始碼、兩次編譯的 PDF 文字及先前送審 PDF 的摘要。輸出只挑選 `draft-versions.json` 與檢查過的合成畫面。不要上傳工作階段檔案。驗收完畢後只回收本次建立的實驗環境。
 
+## 版本比較
+
+使用上述隔離環境、全新資料卷及目前的前端建置，確認 `LW_LAB` 指向儲存庫外的私有空目錄。使用本機 Playwright、Chromium 與 `pdftotext`，必要時指定 `CHROME_PATH`。確認尚未完成初始設定後執行下列命令。
+
+```bash
+COLTEX_URL=http://127.0.0.1:23690 LW_FRESH_LAB=yes node evaluation/draft-comparison.cjs
+```
+
+合成資料包含一位擁有者、一位僅能編輯兩版的成員及三份不同的幾何講義。檢查四種寬度、繁中與英文、取消與過期比對、逐段採用與即時同步、來源位元不變、引用缺漏與重複、三份實際 PDF 內容與縮放，以及編譯失敗和採用後舊預覽的處理。只在隔離環境執行，測完回收該實驗。後端另有 `paragraphs.test.ts`、`draft-comparison.test.ts`，前端有 `draft-comparison.test.ts`。
+
 ## 個人 AI 連線
 
 沿用上方新建的隔離環境流程，每輪使用未初始化的測試資料，切勿將腳本指向既有網站、正式帳號或資料卷。需要 Node 24、Chromium、Playwright、OpenSSL、pdftotext、已安裝的 Codex CLI 及凍結鎖檔安裝的 MCP SDK。共用主機的建置、測試及瀏覽器驗證須依主機指南序列執行。

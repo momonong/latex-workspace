@@ -3,7 +3,7 @@ import { BadRequestError } from '../errors.ts'
 import { isSource, MAX_SOURCE_BYTES, projectPath, sourceText, visiblePath } from './document-source.ts'
 import type { AgentTool } from './types.ts'
 
-type Context = Parameters<AgentTool['run']>[0]
+type Context = Pick<Parameters<AgentTool['run']>[0], 'deps' | 'project'>
 type Source = { path: string; text: string }
 
 async function* sources(ctx: Context, include: (path: string) => boolean): AsyncGenerator<Source> {
