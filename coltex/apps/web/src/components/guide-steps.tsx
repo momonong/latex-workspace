@@ -102,8 +102,8 @@ export function guideSteps(zh: boolean): GuideStep[] {
     {
       topic: say('AI 寫作', 'AI writing'), icon: PenLine,
       title: say('用自己的 AI 或內建 GPT', 'Use your own AI or built-in GPT'),
-      instruction: say('開啟「AI 寫作」→「連接我的 AI」，依指示連接 Codex 或 Claude Code，選擇草稿、權限與期限。回到草稿複製任務，貼到自己的工具。已開通內建 GPT 也可以選文後直接請它修改。',
-        'Choose AI writing → Connect my AI. Set up Codex or Claude Code and choose drafts, permissions and duration. Copy a task from the draft to your tool. If enabled, built-in GPT can also suggest edits to selected text.'),
+      instruction: say('開啟「AI 寫作」→「連接我的 AI」，依指示連接 Codex 或 Claude Code，選擇草稿、權限與期限。回到「AI 寫作」選任務，開啟同機工具，確認後再送出。也可以複製貼上。已開通內建 GPT 也可以選文後直接請它修改。',
+        'Choose AI writing → Connect my AI. Set up Codex or Claude Code and choose drafts, permissions and duration. Pick a task, open the app on this computer and review before sending. You can also copy and paste. If enabled, built-in GPT can also suggest edits to selected text.'),
       examples: [
         [say('只改副本', 'Edit a copy'), say('只勾選這一稿，選「只改新副本」。要套用會議範本，再勾選範本權限。', 'Choose this draft and Edit new copies only. For conference conversion, also allow templates.')],
         [say('指令範例', 'Prompt'), say('精簡英文，保留數據與 LaTeX 指令。\nWe made a measurement of the shadows at noon.',

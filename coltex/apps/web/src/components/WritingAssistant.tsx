@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { diffWordsWithSpace } from 'diff'
 import { ArrowLeft, Copy, ExternalLink, PenLine, Send } from 'lucide-react'
 import { toast } from 'sonner'
+import { agentTask, taskNames } from '../lib/agent-handoff.ts'
 import { ApiError, request } from '../lib/api.ts'
 import { copyText } from '../lib/clipboard.ts'
 import { getLocale, intlLocale } from '../lib/i18n.ts'
@@ -57,36 +58,45 @@ export function WritingAssistant(props: Props) {
   return props.open || keep ? <Composer {...props} retain={setKeep} /> : null
 }
 
-function AgentTask({projectId, copy}: {projectId: string; copy: (text: string) => Promise<void>}) {
+function AgentTask({ projectId, copy }: {projectId: string; copy: (text: string) => Promise<void>}) {
   const zh = getLocale() === 'zh-TW'
   const [index, setIndex] = useState(0)
-  const tasks = zh ? [
-    ['檢查編譯與引用', '編譯這份草稿並核對文獻引用。列出錯誤位置和建議修法，附上本次 PDF 連結，不改檔。'],
-    ['提出文字建議', '閱讀摘要，逐句提出精簡建議，保留數據、公式和引用。用 suggest_change 送交擁有者審核，不直接改稿。'],
-    ['另開版本與存檔', '保留原稿，先和我確認新版本名稱與改寫方向。用 create_draft 另開版本，只修改新稿。編譯、比對差異後，在新稿儲存具名歷史版本。'],
-    ['套用會議範本', '先問我要套用哪個會議範本和新版本名稱。只用指定的內建格式、我授權的範本專案或提供的 ZIP，透過 convert_to_template 建立新稿。編譯並比對原稿，列出仍需人工核對的項目。'],
-  ] : [
-    ['Check build and citations', 'Compile and check citations. Report locations, suggested fixes and the link to this PDF. Do not edit files.'],
-    ['Suggest prose changes', 'Suggest concise edits to the abstract. Keep numbers, math and citations. Use suggest_change for owner review without editing the draft.'],
-    ['Fork and save', 'Ask for a new version label and editing goals. Use create_draft, edit only that copy, compile it, compare with the original and save a named snapshot in the new draft.'],
-    ['Apply a conference template', 'Confirm the conference template and new version label with me. Use convert_to_template with my selected format, authorized templateDraft or provided ZIP. Compile the new copy, compare with the original and flag anything to review.'],
-  ]
-  const task = (zh ? '用 LaTeX Workspace 的 MCP，先核對草稿 ID ' : 'Use LaTeX Workspace MCP. Verify draft ID ') +
-    projectId + (zh ? '。若無權限就停下。' : '. Stop if access is missing. ') + tasks[index]![1]
+  const task = agentTask(projectId, index, zh)
   return (
     <details className="min-w-0 rounded-lg border bg-muted/40 px-3 text-sm">
-      <summary className="cursor-pointer py-3 font-medium">{zh ? '複製任務給 Codex 或 Claude Code' : 'Copy a task for Codex or Claude Code'}</summary>
-      <div className="grid min-w-0 gap-3 pb-3">
+      <summary className="cursor-pointer py-3 font-medium">{zh ? '交給 Codex 或 Claude Code' : 'Use Codex or Claude Code'}</summary>
+      <div className="grid min-w-0 grid-cols-1 gap-3 pb-3">
         <select className="h-10 w-full min-w-0 rounded-lg border bg-popover px-2 max-sm:h-11" value={index}
           aria-label={zh ? '選擇任務' : 'Choose a task'} onChange={e => setIndex(Number(e.target.value))}>
-          {tasks.map(([name], i) => <option value={i} key={name}>{name}</option>)}
+          {taskNames(zh).map((name, i) => <option value={i} key={name}>{name}</option>)}
         </select>
-        <p className="select-text [overflow-wrap:anywhere]">{task}</p>
-        <p className="text-xs text-muted-foreground">{zh ? '只複製上方文字。請貼到已連線的工具，送出前先確認授權範圍。' :
-          'Only the text above is copied. Paste it into your connected tool and review its permissions before sending.'}</p>
-        <Button className="justify-self-end max-sm:h-11" variant="outline" onClick={() => void copy(task)}>
-          <Copy />{zh ? '複製任務' : 'Copy task'}
-        </Button>
+        {task ? <>
+          <div className="grid min-w-0 gap-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-medium text-muted-foreground">{zh ? '任務預覽' : 'Task preview'}</span>
+              <Button type="button" variant="ghost" className="max-sm:h-11" onClick={() => void copy(task.prompt)}>
+                <Copy />{zh ? '複製任務' : 'Copy task'}
+              </Button>
+            </div>
+            <p className="select-text leading-relaxed [overflow-wrap:anywhere]">{task.prompt}</p>
+          </div>
+          <p className="border-t pt-3 text-sm text-muted-foreground">
+            {zh ? '只在這台電腦預填上方文字，請到工具內確認再送出。若未開啟，請複製任務後貼上。' :
+              'Review the prefilled text on this computer and send it in the app. If nothing opens, copy and paste the task.'}
+          </p>
+          <div className="grid gap-2 min-[390px]:grid-cols-2">
+            <Button asChild variant="outline" className="h-10 max-sm:h-11">
+              <a href={task.codex} rel="noreferrer" aria-label={zh ? '開啟 Codex' : 'Open Codex'}>
+                {'Codex'}<ExternalLink aria-hidden="true" />
+              </a>
+            </Button>
+            <Button asChild variant="outline" className="h-10 max-sm:h-11">
+              <a href={task.claude} rel="noreferrer" aria-label={zh ? '開啟 Claude Code' : 'Open Claude Code'}>
+                {'Claude Code'}<ExternalLink aria-hidden="true" />
+              </a>
+            </Button>
+          </div>
+        </> : <p role="alert">{zh ? '無法辨識草稿，請重新開啟專案。' : 'Draft unavailable. Reopen the project.'}</p>}
       </div>
     </details>
   )
@@ -233,8 +243,9 @@ function Composer({ projectId, editor, docId, synced, latex, open, onOpenChange,
   }
 
   async function copy(value: string) {
-    if (await copyText(value).catch(() => false)) toast.success(zh ? '已複製' : 'Copied')
-    else toast.error(zh ? '無法複製，請選取文字後手動複製。' : 'Select and copy the text manually.')
+    const notice = { id: 'writing-copy' }
+    if (await copyText(value).catch(() => false)) toast.success(zh ? '已複製' : 'Copied', notice)
+    else toast.error(zh ? '無法複製，請選取文字後手動複製。' : 'Select and copy the text manually.', notice)
   }
 
   function edit(next: string) {
@@ -272,13 +283,13 @@ function Composer({ projectId, editor, docId, synced, latex, open, onOpenChange,
             if (event.target instanceof HTMLElement) event.target.querySelector<HTMLElement>('[data-slot=dialog-title]')?.focus()
           } else prompt.current.focus({ preventScroll: true })
         }}>
-        <div className="grid gap-2 pr-7">
+        <div className="flex flex-wrap items-center justify-between gap-2 pr-7">
           <DialogTitle tabIndex={-1} className="flex items-center gap-2 text-lg outline-none">
             <PenLine className="size-5" />{zh ? 'AI 寫作' : 'AI writing'}
           </DialogTitle>
           <a href="#/settings/connect-ai" target="_blank" rel="noopener noreferrer"
             className="inline-flex min-h-8 w-fit flex-wrap items-center gap-1.5 text-sm underline underline-offset-4 max-sm:min-h-11">
-            {zh ? '連接我的 AI（Codex 或 Claude Code）' : 'Connect my AI (Codex or Claude Code)'}
+            {zh ? '連接我的 AI' : 'Connect my AI'}
             <ExternalLink className="size-4" aria-hidden="true" />
             <span className="sr-only">{zh ? '另開分頁' : 'Opens a new tab'}</span>
           </a>
