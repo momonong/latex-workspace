@@ -182,3 +182,9 @@ html:not(.dark) .author-workspace {
   outline: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
   outline-offset: -1px;
 }
+
+/* A command under the cursor can retain its fixed tooltip when focus moves to a dialog. */
+body:has([data-slot="dialog-content"][data-state="open"]) .cm-tooltip.ol-cm-command-tooltip {
+  visibility: hidden;
+  pointer-events: none;
+}

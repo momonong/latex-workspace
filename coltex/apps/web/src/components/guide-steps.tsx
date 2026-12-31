@@ -105,6 +105,7 @@ export function guideSteps(zh: boolean): GuideStep[] {
       instruction: say('開啟「AI 寫作」→「連接我的 AI」，依指示連接 Codex 或 Claude Code，選擇草稿、權限與期限。回到「AI 寫作」選任務，開啟同機工具，確認後再送出。也可以複製貼上。已開通內建 GPT 也可以選文後直接請它修改。',
         'Choose AI writing → Connect my AI. Set up Codex or Claude Code and choose drafts, permissions and duration. Pick a task, open the app on this computer and review before sending. You can also copy and paste. If enabled, built-in GPT can also suggest edits to selected text.'),
       examples: [
+        [say('手機派工', 'From a phone'), say('在設定配對電腦並啟動連接程式。在手機開啟「交給我的電腦」，選一份檔案、工具和指令。任務完成後回到「任務紀錄」比較新版本，逐段確認採用。', 'Pair a computer in Settings and run the connector. Choose Send to my computer, select a file and tools, and enter instructions. In History, compare the drafts and approve individual changes.')],
         [say('只改副本', 'Edit a copy'), say('只勾選這一稿，選「只改新副本」。要套用會議範本，再勾選範本權限。', 'Choose this draft and Edit new copies only. For conference conversion, also allow templates.')],
         [say('指令範例', 'Prompt'), say('精簡英文，保留數據與 LaTeX 指令。\nWe made a measurement of the shadows at noon.',
           'Make this sentence concise. Keep all data and LaTeX commands.\nWe made a measurement of the shadows at noon.')],

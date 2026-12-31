@@ -14,6 +14,7 @@ const RANK: Record<ProjectRole, number> = { viewer: 0, reviewer: 1, editor: 2, o
 type ProjectRow = typeof projects.$inferSelect
 
 /** The files a new project starts with. */
+export type BindDraft = (tx: Parameters<Parameters<Db['transaction']>[0]>[0], id: string) => Promise<void>
 export type ProjectContent = { files: Map<string, Buffer>; folders: Iterable<string>; rootFile: string }
 
 function toMeta(row: ProjectRow): ProjectMeta {
@@ -113,7 +114,7 @@ export class ProjectService {
     name: string,
     engine: EngineSetting,
     content: ProjectContent,
-    options?: { spellCheckLanguage: ProjectMeta['spellCheckLanguage']; fork?: { source: string; label: string } },
+    options?: { spellCheckLanguage: ProjectMeta['spellCheckLanguage']; fork?: { source: string; label: string; bind?: BindDraft } },
   ): Promise<ProjectMeta> {
     const id = newProjectId()
     const { rootFile } = content
@@ -141,6 +142,7 @@ export class ProjectService {
           draftGroup, draftLabel: fork?.label,
         }).returning()
         await tx.insert(projectMembers).values({ projectId: id, userId: ownerId, role: 'owner' })
+        await fork?.bind?.(tx, id)
         return p!
       })
       return toMeta(row)

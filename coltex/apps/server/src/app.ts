@@ -18,6 +18,7 @@ import type { Deps } from './deps.ts'
 import { HttpError } from './errors.ts'
 import { securityHeaders } from './security-headers.ts'
 import { workspaceRoutes } from './workspace/routes.ts'
+import { desktopRoutes } from './desktop/routes.ts'
 import { agentRoutes } from './agent/oauth.ts'
 import { accountRoutes } from './routes/accounts.ts'
 import { adminRoutes } from './routes/admin.ts'
@@ -93,6 +94,7 @@ export async function buildApp(
         requireUser(req)
         return app.swagger()
       })
+      await api.register(desktopRoutes, { ...deps, prefix: '/desktop', logLevel: 'silent' })
       await api.register(accountRoutes, deps)
       await api.register(workspaceRoutes, deps)
       await api.register(meRoutes, deps)

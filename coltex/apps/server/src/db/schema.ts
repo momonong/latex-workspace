@@ -559,7 +559,7 @@ export const notifications = pgTable(
     // Null for notifications about the account itself.
     projectId: text('project_id').references(() => projects.id, { onDelete: 'cascade' }),
     actorId: text('actor_id').references(() => user.id, { onDelete: 'set null' }),
-    kind: text('kind', { enum: ['mention', 'reply', 'added', 'owner', 'password_reset', 'two_factor_reset', 'account_locked', 'group_invite'] }).notNull(),
+    kind: text('kind', { enum: ['mention', 'reply', 'added', 'owner', 'password_reset', 'two_factor_reset', 'account_locked', 'group_invite', 'desktop_result'] }).notNull(),
     source: text('source', { enum: ['chat', 'comment'] }),
     threadId: text('thread_id').references(() => commentThreads.id, { onDelete: 'cascade' }),
     commentMessageId: text('comment_message_id').references(() => commentMessages.id, { onDelete: 'cascade' }),

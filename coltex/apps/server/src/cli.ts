@@ -139,6 +139,17 @@ async function restore(file: string | undefined): Promise<void> {
     await zip.extract('database.sql', dump)
     await runSqlFile(config.databaseUrl, dump, config.psql)
 
+    // Never replay work or revive devices revoked since the backup. Older
+    // backups do not have desktop tables until the first server migration.
+    await db.execute(sql`DO $$ BEGIN
+      IF to_regclass('public.desktop_devices') IS NOT NULL THEN
+        DELETE FROM desktop_pairs;
+        DELETE FROM desktop_devices;
+        UPDATE desktop_tasks SET status=CASE WHEN status='queued' THEN 'cancelled' ELSE 'unknown' END,
+          lease_digest=NULL, lease_expires_at=NULL WHERE status IN ('queued','running','finishing');
+      END IF;
+    END $$`)
+
     const restored = new Set((await db.select({ id: projects.id }).from(projects)).map(r => r.id))
     for (const id of manifest.projects) {
       if (!restored.has(id)) console.warn(`  ${id} is in the archive but not in the database; restoring its files anyway`)

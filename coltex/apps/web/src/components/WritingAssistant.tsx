@@ -1,7 +1,7 @@
 // LaTeX Workspace · 2026-12-31 · Explicit, single-turn GPT writing for authorized owners and editors.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { diffWordsWithSpace } from 'diff'
-import { ArrowLeft, Copy, ExternalLink, PenLine, Send } from 'lucide-react'
+import { ArrowLeft, Copy, ExternalLink, Monitor, PenLine, Send } from 'lucide-react'
 import { toast } from 'sonner'
 import { agentTask, taskNames } from '../lib/agent-handoff.ts'
 import { ApiError, request } from '../lib/api.ts'
@@ -24,6 +24,7 @@ type Props = {
   editor: CodeEditorHandle | null
   docId?: string
   latex: boolean
+  onDesktop?: () => void
   synced: boolean
 }
 
@@ -102,7 +103,7 @@ function AgentTask({ projectId, copy }: {projectId: string; copy: (text: string)
   )
 }
 
-function Composer({ projectId, editor, docId, synced, latex, open, onOpenChange, retain }: Props & {
+function Composer({ onDesktop, projectId, editor, docId, synced, latex, open, onOpenChange, retain }: Props & {
   retain: (keep: boolean) => void
 }) {
   const zh = getLocale() === 'zh-TW'
@@ -294,6 +295,11 @@ function Composer({ projectId, editor, docId, synced, latex, open, onOpenChange,
             <span className="sr-only">{zh ? '另開分頁' : 'Opens a new tab'}</span>
           </a>
         </div>
+        {onDesktop && !busy && !result && (
+          <Button type="button" className="min-h-11 w-full bg-emerald-800 text-white hover:bg-emerald-900 dark:bg-emerald-300 dark:text-emerald-950 dark:hover:bg-emerald-200" onClick={() => { onOpenChange(false); onDesktop() }}>
+            <Monitor aria-hidden="true" />{zh ? '交給我的電腦' : 'Send to my computer'}
+          </Button>
+        )}
         {!busy && !result && <AgentTask projectId={projectId} copy={copy} />}
         <div className="grid min-w-0 gap-1 border-t pt-3">
           <h3 className="font-medium">{zh ? '內建 GPT 寫作助手' : 'Built-in GPT writing assistant'}</h3>

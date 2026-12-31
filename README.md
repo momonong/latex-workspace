@@ -10,6 +10,10 @@
 
 ![繁中審閱畫面，右側為逐筆討論與人工確認提示](docs/evidence/v1/ws-zh1366.png)
 
+## 在手機或 iPad 交給自己的電腦改稿
+
+在[設定 → 連接我的 AI](https://latex.momonong.me/#/settings/connect-ai)配對信任的電腦，確認個人訂閱的自動加值或額外用量已關閉，再啟動連接程式。以擁有者開啟「AI 寫作 → 交給我的電腦」，選擇一個檔案和 Codex 或 Claude Code。兩者都選就會各建一版。完成後回到任務紀錄比較與逐段採用。詳見[配對、安全與驗收](docs/desktop-tasks.md)。
+
 ## 連接自己的 Codex 或 Claude Code
 
 安裝含遷移 `0048` 的版本後，可從「設定 → 連接我的 AI」複製連線指令，在瀏覽器選擇草稿、權限與期限。第一次建議只選練習稿，用「只改新副本」搭配範本權限。回到專案「AI 寫作」選擇任務後，可在同一台電腦開啟 Codex 或 Claude Code，核對預填文字再送出。未能開啟時可複製任務。見[連線方式、權限和測試範圍](docs/agent-connections.md)。

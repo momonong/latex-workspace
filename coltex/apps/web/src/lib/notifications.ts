@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import type { Notification, NotificationEvent, ProjectRole } from '@coltex/shared'
 import { api } from './api.ts'
 import { openEventStream } from './event-stream.ts'
-import { inSentence, t, tk } from './i18n.ts'
+import { getLocale, inSentence, t, tk } from './i18n.ts'
 import { mentionsToText } from './mentions.ts'
 import { navigate } from './router.ts'
 
@@ -55,6 +55,7 @@ export function notificationHref(n: Notification): string {
   if (n.kind === 'group_invite') return '/settings/groups'
   if (!n.project) return '/settings'
   const base = `/project/${n.project.id}`
+  if (n.kind === 'desktop_result') return base + '?desktop'
   if (n.threadId) return `${base}?thread=${n.threadId}`
   if (n.source === 'chat') return `${base}?chat`
   return base
@@ -73,6 +74,7 @@ export function notificationTitle(n: Notification): string {
   const name = n.actor.id ? n.actor.name : t('Deleted user')
   const file = n.path ?? t('a deleted file')
   switch (n.kind) {
+    case 'desktop_result': return getLocale() === 'zh-TW' ? '電腦任務已建立新版本，可查看差異與編譯結果。' : 'Your computer created a new draft. Review the changes and build status.'
     case 'mention':
       return n.source === 'chat' ? t('{name} mentioned you in the chat', { name }) : t('{name} mentioned you in a comment on {file}', { name, file })
     case 'reply':
