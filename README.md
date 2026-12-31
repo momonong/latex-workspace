@@ -10,9 +10,13 @@
 
 ![繁中審閱畫面，右側為逐筆討論與人工確認提示](docs/evidence/v1/ws-zh1366.png)
 
+## 連接自己的 Codex 或 Claude Code
+
+安裝含遷移 `0048` 的版本後，可從「設定 → 連接我的 AI」複製連線指令，在瀏覽器選擇草稿、權限與期限。第一次建議只選練習稿，用「只改新副本」搭配範本權限。回到專案「AI 寫作」即可複製檢查引用、分版或套用會議範本的任務。見[連線方式、權限和測試範圍](docs/agent-connections.md)。
+
 ## 邀請同學使用
 
-站主在[邀請](https://latex.momonong.me/#/admin/invites)按「預設試用設定」，再親自建立一次性團隊管理員連結。團隊管理員可發出 5 份一般成員邀請。新成員可自行開專案，共編另由專案擁有者授權。站主可於[管理使用者](https://latex.momonong.me/#/admin/users)調整名額與個人 AI 上限。AI 僅開放整理及複製指令，雲端送出已鎖定。見[操作與權限說明](coltex/apps/web/src/pages/help/docs/zh-TW/admin.md)。
+站主在[邀請](https://latex.momonong.me/#/admin/invites)按「預設試用設定」，再親自建立一次性團隊管理員連結。團隊管理員可發出 5 份一般成員邀請。新成員可自行開專案，共編另由專案擁有者授權。站主可於[管理使用者](https://latex.momonong.me/#/admin/users)調整名額與個人 AI 上限。內建 GPT 需另行開通，贈額未通過檢查時會鎖定送出。個人 MCP 連線另由使用者授權。見[操作與權限說明](coltex/apps/web/src/pages/help/docs/zh-TW/admin.md)。
 
 ## 邀請別人閱讀或審閱
 

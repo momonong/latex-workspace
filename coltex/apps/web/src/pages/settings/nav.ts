@@ -6,17 +6,22 @@ import {
   LayoutDashboard,
   MailPlus,
   Palette,
+  Plug,
   UserRoundCog,
   UsersRound,
   type LucideIcon,
 } from 'lucide-react'
-import { t, tk } from '@/lib/i18n'
+import { getLocale, t, tk } from '@/lib/i18n'
 
 export type SettingsItem = { icon: LucideIcon; title: string; href: string; route: string }
 
 export const PERSONAL: SettingsItem[] = [
   { icon: CircleUserRound, title: tk('Account'), href: '#/settings', route: '/settings' },
   { icon: Palette, title: tk('Appearance'), href: '#/settings/appearance', route: '/settings/appearance' },
+  {
+    icon: Plug, route: '/settings/connect-ai', href: '#/settings/connect-ai',
+    get title() { return getLocale() === 'zh-TW' ? '連接我的 AI' : 'Connect my AI' },
+  },
   { icon: UsersRound, title: tk('Groups'), href: '#/settings/groups', route: '/settings/groups' },
 ]
 

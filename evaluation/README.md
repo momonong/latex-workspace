@@ -192,3 +192,19 @@ node evaluation/draft-versions.cjs
 ```
 
 腳本以五個帳號檢查權限，分別在擁有者及編輯者的 Chromium 操作，切斷編輯者的協作 WebSocket，再重新連線。比較原始碼、兩次編譯的 PDF 文字及先前送審 PDF 的摘要。輸出只挑選 `draft-versions.json` 與檢查過的合成畫面。不要上傳工作階段檔案。驗收完畢後只回收本次建立的實驗環境。
+
+## 個人 AI 連線
+
+沿用上方新建的隔離環境流程，每輪使用未初始化的測試資料，切勿將腳本指向既有網站、正式帳號或資料卷。需要 Node 24、Chromium、Playwright、OpenSSL、pdftotext、已安裝的 Codex CLI 及凍結鎖檔安裝的 MCP SDK。共用主機的建置、測試及瀏覽器驗證須依主機指南序列執行。
+
+1. 以空白測試資料庫在 `coltex/apps/server` 執行 `node --test --test-concurrency=1 test/agent-*.test.ts test/{workspace-writing,workspace-limits,auth,username,notifications,templates,groups,guest-reviews,drafts,proof}.test.ts`。使用 Bash 展開大括號。另在前後端各執行 TypeScript 檢查，在 `coltex/apps/web` 執行介面翻譯檢查、`node --test --test-concurrency=1 test/*.test.ts` 和正式前端建置。
+2. 確認回環 23690 與 23691 皆未占用。使用新 Compose 專案，依序套用 `coltex/docker-compose.yml`、`evaluation/lab.yml`、`evaluation/biber.yml`、`evaluation/guest.yml`。啟動前設定 `COLTEX_URL=https://127.0.0.1:23691`、`COLTEX_LANG=zh-TW` 及測試專用隨機密碼，確認伺服器使用這一輪的前端和遷移。23690 只接受本機 HTTP。腳本暫時在 23691 終止 TLS，轉送 HTTP 與 WebSocket，於隔離環境建立第一個測試帳號。
+3. 在 repo 根目錄，確認只有本輪全新測試站使用 23690，並已指定 Playwright 可用的 NODE_PATH 和 CHROME_PATH。執行以下腳本。暫存家目錄內的 CLI 只登入本機 MCP，不提供模型金鑰，不觸發推論。保留截圖在新的私人測試目錄。完成後只停止並移除這個測試專案的容器和資料卷。
+
+```bash
+export LW_LAB="$(mktemp -d /tmp/lw-mcp.XXXXXXXX)"
+export CODEX_EXE="$(command -v codex)"
+LW_FRESH_LAB=yes node evaluation/agent-connections.cjs
+```
+
+驗收範圍包括 SDK 握手及清單、Codex CLI 授權、共用開關、任務複製、未授權拒絕、原稿保留、分版、套用內建與已授權專案範本、編譯和 PDF 文字核對、雙向定位、私人下載、建議套用與撤銷。Claude Code 頁籤只核對指令複製。詳見[功能與限制](../docs/agent-connections.md)。

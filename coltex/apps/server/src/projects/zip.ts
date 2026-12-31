@@ -96,11 +96,11 @@ export async function readProjectZip(
   buffer: Buffer,
   limits: ZipLimits = DEFAULT_ZIP_LIMITS,
   // Projects only: a skill's files are never build output.
-  options: { skipBuildFiles?: boolean } = {},
+  options: { skipBuildFiles?: boolean; validateEntry?: (entry: Entry) => void } = {},
 ): Promise<ProjectArchive> {
   let zip: ZipFile
   try {
-    zip = await yauzl.fromBufferPromise(buffer, { lazyEntries: true, validateEntrySizes: true })
+    zip = await yauzl.fromBufferPromise(buffer, { lazyEntries: true, validateEntrySizes: true, strictFileNames: !!options.validateEntry })
   } catch (err) {
     throw new BadRequestError(`Not a valid zip file: ${(err as Error).message}`)
   }
@@ -110,6 +110,8 @@ export async function readProjectZip(
   try {
     for (let entry = await nextEntry(zip); entry; entry = await nextEntry(zip)) {
       if (++count > limits.maxEntries) throw new BadRequestError(`The archive has more than ${limits.maxEntries} entries`)
+      // Validate the original decoded entry before dropping junk or normalising paths.
+      options.validateEntry?.(entry)
       const name = entry.fileName.replace(/\/+$/, '')
       if (!name || JUNK.some(re => re.test(name)) || (options.skipBuildFiles && isBuildClutter(name))) continue
       if (entry.isEncrypted()) throw new BadRequestError('Encrypted zip files are not supported')

@@ -43,6 +43,8 @@ function parseName(documentName: string): { projectId: string; docId: string } |
  */
 export interface CollabHooks {
   patchProse?(projectId: string, docId: string, userId: string, expected: string, at: number, end: number, replacement: string): Promise<boolean>
+  /** Apply one checked edit at a specific path. Revalidate the delegated grant inside the project lock. */
+  patchAgentText?(projectId: string, path: string, userId: string, expected: string, at: number, end: number, replacement: string, recheck: () => Promise<void>): Promise<boolean>
   /** Write every open document of the project to disk now (before compile/export). */
   flushProject(projectId: string): Promise<void>
   /**
@@ -289,26 +291,43 @@ export class CollabServer implements CollabHooks {
     await connection.disconnect()
   }
 
-// Open outside the project lock: Hocuspocus may flush on disconnect.
+  async patchAgentText(projectId: string, path: string, userId: string, expected: string, at: number, end: number, replacement: string, recheck: () => Promise<void>) {
+    const { docs, store } = this.opts
+    // Resolve only an existing file, never an empty document left by a concurrent move.
+    const docId = await this.withLock(projectId, async () => {
+      if (!(await store.readFile(projectId, path)).equals(Buffer.from(expected))) return
+      await recheck()
+      return docs.resolve(projectId, path)
+    })
+    if (!docId) return false
+    return this.patchText(projectId, docId, userId, path, expected, at, end, replacement, recheck)
+  }
+
   async patchProse(projectId: string, docId: string, userId: string, expected: string, at: number, end: number, replacement: string) {
-    const { docs, store, projects } = this.opts
-    const row = await docs.get(docId)
+    const row = await this.opts.docs.get(docId)
     if (!row || row.projectId !== projectId) return false
+    return this.patchText(projectId, docId, userId, row.path, expected, at, end, replacement)
+  }
+
+  // Open outside the project lock: Hocuspocus may flush on disconnect.
+  private async patchText(projectId: string, docId: string, userId: string, path: string, expected: string, at: number, end: number, replacement: string, recheck?: () => Promise<void>) {
+    const { docs, store, projects } = this.opts
     const connection = await this.hocuspocus.openDirectConnection(`${projectId}/${docId}`, { userId } as Context)
     try {
       return await this.withLock(projectId, async () => {
         const file = await docs.get(docId)
-        if (!file || file.path !== row.path) return false
+        if (!file || file.projectId !== projectId || file.path !== path) return false
         const bytes = await store.readFile(projectId, file.path)
         if (!bytes.equals(Buffer.from(expected))) return false
-        await projects.requireAccess(projectId,userId,'owner')
+        await projects.requireAccess(projectId, userId, recheck ? 'editor' : 'owner')
+        if (recheck) await recheck()
         const doc = connection.document!
         const text = doc.getText(TEXT_KEY)
         // Compare and mutate synchronously. Never replace the document with a stale disk copy.
         if (text.toString() !== expected) return false
         doc.transact(() => {
-          text.delete(at,end-at)
-          text.insert(at,replacement)
+          if (end > at) text.delete(at, end - at)
+          if (replacement) text.insert(at, replacement)
         }, SERVER_ORIGIN)
         await this.persist(projectId,docId,doc)
         return true
